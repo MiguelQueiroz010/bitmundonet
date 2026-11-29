@@ -237,11 +237,15 @@ async function publishToInstagramReels(video, settings) {
     cookiesArg = `--cookies "${cookiesFile}"`;
   }
   try {
-    execSync(`yt-dlp ${cookiesArg} -f "bv*[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[ext=mp4]/b" --merge-output-format mp4 -o "${tmpFile}" "${video.link}"`, {
+    execSync(`yt-dlp --js-runtimes node ${cookiesArg} -f "bv*[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[ext=mp4]/b" --merge-output-format mp4 -o "${tmpFile}" "${video.link}"`, {
       stdio: ['ignore', 'inherit', 'pipe']
     });
   } catch (e) {
-    const detail = redact(String(e.stderr || e.message)).slice(0, 400);
+    const raw = redact(String(e.stderr || e.message));
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    // O erro real é a última linha "ERROR:"; os "WARNING:" vêm antes e escondiam a causa.
+    const errLine = [...lines].reverse().find(l => /^ERROR:/i.test(l));
+    const detail = (errLine || lines.slice(-3).join(' | ')).slice(0, 400);
     if (/not found|command not found/i.test(detail)) {
       throw new PermanentError('yt-dlp não está instalado no runner.');
     }
@@ -326,7 +330,21 @@ async function publishToFacebookPage(message, link, settings) {
   });
   const data = await res.json();
   if (!res.ok || !data.id) {
-    const msg = 'Falha ao postar na Página do Facebook: ' + redact(JSON.stringify(data), SECRETS);
+    let hint = '';
+    if (isPermanentGraphError(data)) {
+      try {
+        const meRes = await fetch(`https://graph.facebook.com/v21.0/me?fields=id,name&access_token=${encodeURIComponent(token)}`);
+        const me = await meRes.json();
+        if (me && me.id) {
+          hint = me.id === pageId
+            ? ` | Diagnóstico: o token É da Página ${me.id} (${me.name}), então faltam permissões (pages_manage_posts / pages_read_engagement) ou a função de admin com acesso total.`
+            : ` | Diagnóstico: o token pertence a "${me.name}" (id ${me.id}), diferente do FB_PAGE_ID ${pageId}. Provavelmente é token de USUÁRIO ou de outra Página: gere o token da Página em /me/accounts.`;
+        } else {
+          hint = ' | Diagnóstico: o token foi recusado em /me (expirado ou inválido).';
+        }
+      } catch (_) {}
+    }
+    const msg = 'Falha ao postar na Página do Facebook: ' + redact(JSON.stringify(data), SECRETS) + hint;
     throw isPermanentGraphError(data) ? new PermanentError(msg) : new Error(msg);
   }
   return data.id;

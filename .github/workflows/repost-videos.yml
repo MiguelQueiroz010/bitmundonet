@@ -41,6 +41,11 @@ on:
 permissions:
   contents: write
 
+# Evita duas execuções simultâneas postando o mesmo vídeo
+concurrency:
+  group: repost-videos
+  cancel-in-progress: false
+
 jobs:
   repost-videos:
     runs-on: ubuntu-latest
@@ -57,7 +62,6 @@ jobs:
         run: npm install firebase-admin
 
       - name: Install yt-dlp & ffmpeg (for Instagram Reels MP4)
-        if: ${{ github.event.inputs.force_ig == 'true' || vars.ENABLE_IG_REPOST == 'true' }}
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg python3-pip
           python3 -m pip install -U yt-dlp
@@ -76,6 +80,7 @@ jobs:
           REDDIT_PASSWORD: ${{ secrets.REDDIT_PASSWORD }}
           REDDIT_SUBREDDIT: ${{ secrets.REDDIT_SUBREDDIT }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           INPUT_ACTION: ${{ github.event.inputs.action }}

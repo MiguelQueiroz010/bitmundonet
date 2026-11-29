@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 import admin from 'firebase-admin';
+import { PermanentError, isPermanentGraphError, redact, shouldTry, filterRecent } from './repost_lib.js';
 
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!serviceAccountRaw) {
@@ -31,6 +32,8 @@ const REDDIT_PASSWORD = process.env.REDDIT_PASSWORD || '';
 const REDDIT_SUBREDDIT = process.env.REDDIT_SUBREDDIT || '';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
+const YT_COOKIES = process.env.YT_COOKIES || '';
+const SECRETS = [IG_ACCESS_TOKEN, FB_PAGE_TOKEN, REDDIT_CLIENT_SECRET, REDDIT_PASSWORD, GEMINI_API_KEY, GITHUB_TOKEN];
 const GITHUB_REPOSITORY = process.env.GITHUB_REPOSITORY || 'MiguelQueiroz010/bitmundonet';
 
 const INPUT_ACTION = (process.env.INPUT_ACTION || 'repost_videos').trim();
@@ -223,16 +226,29 @@ async function deleteTempAsset(assetId) {
 
 async function publishToInstagramReels(video, settings) {
   if (!IG_USER_ID || !IG_ACCESS_TOKEN) {
-    throw new Error('Secrets IG_USER_ID ou IG_ACCESS_TOKEN não configuradas no GitHub.');
+    throw new PermanentError('Secrets IG_USER_ID ou IG_ACCESS_TOKEN não configuradas no GitHub.');
   }
 
   const tmpFile = path.join('/tmp', `${video.videoId}.mp4`);
+  let cookiesArg = '';
+  if (YT_COOKIES) {
+    const cookiesFile = '/tmp/yt-cookies.txt';
+    fs.writeFileSync(cookiesFile, YT_COOKIES, { mode: 0o600 });
+    cookiesArg = `--cookies "${cookiesFile}"`;
+  }
   try {
-    execSync(`yt-dlp -f "bv*[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[ext=mp4]/b" --merge-output-format mp4 -o "${tmpFile}" "${video.link}"`, {
-      stdio: 'inherit'
+    execSync(`yt-dlp ${cookiesArg} -f "bv*[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[ext=mp4]/b" --merge-output-format mp4 -o "${tmpFile}" "${video.link}"`, {
+      stdio: ['ignore', 'inherit', 'pipe']
     });
   } catch (e) {
-    throw new Error('Falha ao baixar vídeo com yt-dlp: ' + e.message);
+    const detail = redact(String(e.stderr || e.message)).slice(0, 400);
+    if (/not found|command not found/i.test(detail)) {
+      throw new PermanentError('yt-dlp não está instalado no runner.');
+    }
+    if (/confirm you.?re not a bot|Sign in to confirm/i.test(detail)) {
+      throw new PermanentError('YouTube bloqueou o download no servidor do GitHub (bot-check). Configure o secret YT_COOKIES ou poste o Reel por upload manual.');
+    }
+    throw new Error('Falha ao baixar vídeo com yt-dlp: ' + detail);
   }
 
   const { assetId, url: publicMp4Url } = await ensureTempReleaseAndUpload(tmpFile, `${video.videoId}.mp4`);
@@ -253,7 +269,8 @@ async function publishToInstagramReels(video, settings) {
     );
     const createData = await createRes.json();
     if (!createRes.ok || !createData.id) {
-      throw new Error('IG Media Create falhou: ' + JSON.stringify(createData));
+      const msg = 'IG Media Create falhou: ' + redact(JSON.stringify(createData), SECRETS);
+      throw isPermanentGraphError(createData) ? new PermanentError(msg) : new Error(msg);
     }
 
     const creationId = createData.id;
@@ -274,7 +291,8 @@ async function publishToInstagramReels(video, settings) {
     );
     const pubData = await pubRes.json();
     if (!pubRes.ok || !pubData.id) {
-      throw new Error('IG Media Publish falhou: ' + JSON.stringify(pubData));
+      const msg = 'IG Media Publish falhou: ' + redact(JSON.stringify(pubData), SECRETS);
+      throw isPermanentGraphError(pubData) ? new PermanentError(msg) : new Error(msg);
     }
     return pubData.id;
   } finally {
@@ -286,23 +304,15 @@ async function publishToInstagramReels(video, settings) {
 async function publishToFacebookPage(message, link, settings) {
   const pageId = (FB_PAGE_ID || settings.fbPageId || '').trim();
   if (!pageId) {
-    throw new Error('FB_PAGE_ID não configurado (adicione nos Secrets do GitHub ou em repost_settings no painel).');
+    throw new PermanentError('FB_PAGE_ID não configurado (Secrets do GitHub ou repost_settings no painel).');
   }
 
-  let token = (FB_PAGE_TOKEN || '').trim();
+  // Somente token de PÁGINA (com pages_manage_posts + pages_read_engagement).
+  // Não há mais fallback para o token de usuário do Instagram: ele não tem permissão
+  // de publicar na Página e só gerava chamadas falhas repetidas.
+  const token = (FB_PAGE_TOKEN || '').trim();
   if (!token) {
-    token = (IG_ACCESS_TOKEN || '').trim();
-    if (!token) {
-      throw new Error('Nenhum Access Token disponível para Facebook (configure FB_PAGE_TOKEN ou IG_ACCESS_TOKEN).');
-    }
-    // Tenta trocar pelo token de página específico, se disponível
-    try {
-      const pageRes = await fetch(`https://graph.facebook.com/v21.0/${pageId}?fields=access_token&access_token=${encodeURIComponent(token)}`);
-      const pageData = await pageRes.json();
-      if (pageData && pageData.access_token) {
-        token = pageData.access_token;
-      }
-    } catch (_) {}
+    throw new PermanentError('Secret FB_PAGE_TOKEN (token de Página) não configurado.');
   }
 
   const params = new URLSearchParams();
@@ -316,7 +326,8 @@ async function publishToFacebookPage(message, link, settings) {
   });
   const data = await res.json();
   if (!res.ok || !data.id) {
-    throw new Error('Falha ao postar na Página do Facebook: ' + JSON.stringify(data));
+    const msg = 'Falha ao postar na Página do Facebook: ' + redact(JSON.stringify(data), SECRETS);
+    throw isPermanentGraphError(data) ? new PermanentError(msg) : new Error(msg);
   }
   return data.id;
 }
@@ -329,7 +340,7 @@ async function publishToReddit(title, url, text, settings) {
   let subreddit = (REDDIT_SUBREDDIT || settings.redditSubreddit || '').trim();
 
   if (!clientId || !clientSecret || !username || !password) {
-    throw new Error('Credenciais do Reddit (REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, REDDIT_USERNAME, REDDIT_PASSWORD) não configuradas no GitHub Secrets.');
+    throw new PermanentError('Credenciais do Reddit (REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, REDDIT_USERNAME, REDDIT_PASSWORD) não configuradas no GitHub Secrets.');
   }
 
   if (!subreddit) {
@@ -498,10 +509,19 @@ async function main() {
       }];
     }
   } else {
-    videos = videos.slice(0, 5); // Processa no máximo os 5 mais recentes por execução
+    // Só vídeos recentes entram no repost automático (padrão: 3 dias), para não
+    // despejar o histórico do canal nas redes quando um token é corrigido.
+    const maxAgeDays = Number.isFinite(Number(settings.maxAgeDays)) ? Number(settings.maxAgeDays) : 3;
+    const before = videos.length;
+    videos = filterRecent(videos, maxAgeDays).slice(0, 5);
+    console.log(`🕒 ${videos.length}/${before} vídeos dentro da janela de ${maxAgeDays} dia(s).`);
   }
 
   let siteUpdated = false;
+  const maxSocialPerRun = Number.isFinite(Number(settings.maxSocialPostsPerRun)) ? Number(settings.maxSocialPostsPerRun) : 2;
+  let socialVideosThisRun = 0;
+  const blocked = { ig: false, fb: false, reddit: false }; // circuito: erro permanente numa rede pausa o resto da execução
+  const failures = [];
 
   for (const video of videos) {
     const docRef = db.collection('reposted_videos').doc(video.videoId);
@@ -509,9 +529,17 @@ async function main() {
     const existing = existingSnap.exists ? existingSnap.data() : {};
 
     const needPost = (INPUT_FORCE_POST || settings.autoCreatePost) && !existing.sitePosted;
-    const needIg = (INPUT_FORCE_IG || settings.autoPostIg) && !existing.igPosted;
-    const needFb = (INPUT_FORCE_FB || settings.autoPostFb) && !existing.fbPosted;
-    const needReddit = (INPUT_FORCE_REDDIT || settings.autoPostReddit) && !existing.redditPosted;
+    const needIg = shouldTry(existing, 'ig', { forced: INPUT_FORCE_IG, enabled: !!settings.autoPostIg }) && !blocked.ig;
+    const needFb = shouldTry(existing, 'fb', { forced: INPUT_FORCE_FB, enabled: !!settings.autoPostFb }) && !blocked.fb;
+    const needReddit = shouldTry(existing, 'reddit', { forced: INPUT_FORCE_REDDIT, enabled: !!settings.autoPostReddit }) && !blocked.reddit;
+
+    const wantsSocial = needIg || needFb || needReddit;
+    const forcedAny = INPUT_FORCE_IG || INPUT_FORCE_FB || INPUT_FORCE_REDDIT;
+    if (wantsSocial && !forcedAny && socialVideosThisRun >= maxSocialPerRun) {
+      console.log(`⏭️ Limite de ${maxSocialPerRun} vídeo(s) por execução nas redes; ${video.videoId} fica para a próxima.`);
+      continue;
+    }
+    if (wantsSocial) socialVideosThisRun++;
 
     const record = {
       videoId: video.videoId,
@@ -525,12 +553,21 @@ async function main() {
       igPosted: !!existing.igPosted,
       igMediaId: existing.igMediaId || null,
       igError: existing.igError || null,
+      igAttempts: existing.igAttempts || 0,
+      igLastAttemptAt: existing.igLastAttemptAt || null,
+      igGaveUp: !!existing.igGaveUp,
       fbPosted: !!existing.fbPosted,
       fbPostId: existing.fbPostId || null,
       fbError: existing.fbError || null,
+      fbAttempts: existing.fbAttempts || 0,
+      fbLastAttemptAt: existing.fbLastAttemptAt || null,
+      fbGaveUp: !!existing.fbGaveUp,
       redditPosted: !!existing.redditPosted,
       redditPostUrl: existing.redditPostUrl || null,
       redditError: existing.redditError || null,
+      redditAttempts: existing.redditAttempts || 0,
+      redditLastAttemptAt: existing.redditLastAttemptAt || null,
+      redditGaveUp: !!existing.redditGaveUp,
       updatedAt: new Date().toISOString()
     };
 
@@ -550,9 +587,18 @@ async function main() {
         record.igPosted = true;
         record.igMediaId = igMediaId;
         record.igError = null;
+        record.igGaveUp = false;
       } catch (err) {
-        console.error(`❌ Erro IG (${video.videoId}):`, err.message);
-        record.igError = err.message;
+        const msg = redact(err.message, SECRETS);
+        console.error(`❌ Erro IG (${video.videoId}):`, msg);
+        record.igError = msg;
+        record.igAttempts = (existing.igAttempts || 0) + 1;
+        record.igLastAttemptAt = new Date().toISOString();
+        if (err.permanent) {
+          record.igGaveUp = true; // não repetir sozinho; use "forçar" no workflow depois de corrigir
+          blocked.ig = true;
+        }
+        failures.push(`IG: ${msg.slice(0, 160)}`);
       }
     }
 
@@ -564,9 +610,18 @@ async function main() {
         record.fbPosted = true;
         record.fbPostId = fbId;
         record.fbError = null;
+        record.fbGaveUp = false;
       } catch (err) {
-        console.error(`❌ Erro Facebook (${video.videoId}):`, err.message);
-        record.fbError = err.message;
+        const msg = redact(err.message, SECRETS);
+        console.error(`❌ Erro Facebook (${video.videoId}):`, msg);
+        record.fbError = msg;
+        record.fbAttempts = (existing.fbAttempts || 0) + 1;
+        record.fbLastAttemptAt = new Date().toISOString();
+        if (err.permanent) {
+          record.fbGaveUp = true; // não repetir sozinho; use "forçar" no workflow depois de corrigir
+          blocked.fb = true;
+        }
+        failures.push(`Facebook: ${msg.slice(0, 160)}`);
       }
     }
 
@@ -579,8 +634,16 @@ async function main() {
         record.redditPostUrl = redditUrl;
         record.redditError = null;
       } catch (err) {
-        console.error(`❌ Erro Reddit (${video.videoId}):`, err.message);
-        record.redditError = err.message;
+        const msg = redact(err.message, SECRETS);
+        console.error(`❌ Erro Reddit (${video.videoId}):`, msg);
+        record.redditError = msg;
+        record.redditAttempts = (existing.redditAttempts || 0) + 1;
+        record.redditLastAttemptAt = new Date().toISOString();
+        if (err.permanent) {
+          record.redditGaveUp = true; // não repetir sozinho; use "forçar" no workflow depois de corrigir
+          blocked.reddit = true;
+        }
+        failures.push(`Reddit: ${msg.slice(0, 160)}`);
       }
     }
 
@@ -588,7 +651,9 @@ async function main() {
   }
 
   setOutput('site_updated', siteUpdated ? 'true' : 'false');
-  console.log('✅ Sincronização de vídeos finalizada.');
+  // Torna as falhas visíveis no resumo da execução (antes tudo aparecia como "success" silencioso).
+  for (const f of failures) console.log(`::warning title=Repost falhou::${f.replace(/[\r\n]+/g, ' ')}`);
+  console.log(`✅ Sincronização de vídeos finalizada (${failures.length} falha(s)).`);
 }
 
 main().catch(err => {

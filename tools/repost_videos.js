@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 import admin from 'firebase-admin';
-import { PermanentError, isPermanentGraphError, redact, shouldTry, filterRecent } from './repost_lib.js';
+import { PermanentError, isPermanentGraphError, redact, shouldTry, filterRecent, renderCaption } from './repost_lib.js';
 
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!serviceAccountRaw) {
@@ -43,6 +43,7 @@ const INPUT_FORCE_POST = process.env.INPUT_FORCE_POST === 'true';
 const INPUT_FORCE_IG = process.env.INPUT_FORCE_IG === 'true';
 const INPUT_FORCE_FB = process.env.INPUT_FORCE_FB === 'true';
 const INPUT_FORCE_REDDIT = process.env.INPUT_FORCE_REDDIT === 'true';
+const INPUT_CAPTION = (process.env.INPUT_CAPTION || '').trim(); // legenda editada no painel (vale para IG e FB)
 const INPUT_USE_AI = process.env.INPUT_USE_AI !== 'false';
 
 function setOutput(name, value) {
@@ -258,14 +259,7 @@ async function publishToInstagramReels(video, settings) {
   const { assetId, url: publicMp4Url } = await ensureTempReleaseAndUpload(tmpFile, `${video.videoId}.mp4`);
 
   try {
-    const tpl = settings.igCaptionTemplate || '{title}\n\nVeja mais em: https://bitraiden.org\n{hashtags}';
-    const hashtags = settings.igHashtags || '#romhacking #ps2 #traducao #bitraiden #games';
-    const caption = tpl
-      .replace(/\{title\}/g, video.title)
-      .replace(/\{description\}/g, (video.description || '').slice(0, 400))
-      .replace(/\{url\}/g, video.link)
-      .replace(/\{hashtags\}/g, hashtags)
-      .slice(0, 2200);
+    const caption = buildCaption(video, settings);
 
     const createRes = await fetch(
       `https://graph.facebook.com/v21.0/${IG_USER_ID}/media?media_type=REELS&video_url=${encodeURIComponent(publicMp4Url)}&caption=${encodeURIComponent(caption)}&access_token=${encodeURIComponent(IG_ACCESS_TOKEN)}`,
@@ -303,6 +297,17 @@ async function publishToInstagramReels(video, settings) {
     await deleteTempAsset(assetId);
     if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
   }
+}
+
+// Mesmo modelo para Instagram e Facebook. Legenda editada no painel tem prioridade.
+function buildCaption(video, settings, maxLen = 2200) {
+  if (INPUT_CAPTION) return INPUT_CAPTION.slice(0, maxLen);
+  return renderCaption(settings.igCaptionTemplate, {
+    title: video.title,
+    description: video.description,
+    url: video.link,
+    hashtags: settings.igHashtags
+  }, maxLen);
 }
 
 async function publishToFacebookPage(message, link, settings) {
@@ -623,7 +628,7 @@ async function main() {
     if (needFb) {
       console.log(`📘 Publicando na Página do Facebook para: ${video.title}`);
       try {
-        const fbMsg = `${video.title}\n\n${(video.description || '').slice(0, 300)}...\n\nAssista no YouTube ou no portal BitMundo!\n${video.link}\n\n#romhacking #traducoes #games #bitraiden`;
+        const fbMsg = buildCaption(video, settings, 60000);
         const fbId = await publishToFacebookPage(fbMsg, video.link, settings);
         record.fbPosted = true;
         record.fbPostId = fbId;

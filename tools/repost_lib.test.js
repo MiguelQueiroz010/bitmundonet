@@ -41,4 +41,9 @@ assert.equal(isPermanentGraphError({ error: { code: 190 } }), true);
 assert.equal(isPermanentGraphError({ error: { code: 2 } }), false);
 assert.equal(isPermanentGraphError({}), false);
 
+import { renderCaption } from './repost_lib.js';
+assert.equal(renderCaption('{title} | {url} | {hashtags}', { title: 'A$&B', url: 'u', hashtags: '#x' }), 'A$&B | u | #x');
+assert.ok(renderCaption('', { title: 'T' }).startsWith('T'));
+assert.equal(renderCaption('abcdef', {}, 3), 'abc');
+
 console.log('repost_lib: todos os testes passaram');

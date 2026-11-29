@@ -59,3 +59,23 @@ export function filterRecent(videos, maxAgeDays, now = Date.now()) {
     return Number.isFinite(t) && now - t <= limit;
   });
 }
+
+export const DEFAULT_CAPTION_TEMPLATE = '{title}\n\nVeja mais em: https://bitraiden.org\n{hashtags}';
+export const DEFAULT_HASHTAGS = '#romhacking #ps2 #traducao #bitraiden #games';
+
+/** Modelo ÚNICO de legenda, usado pelo Instagram e pela Página do Facebook. */
+export function renderCaption(template, vars = {}, maxLen = 2200) {
+  const tpl = template && template.trim() ? template : DEFAULT_CAPTION_TEMPLATE;
+  const v = {
+    title: vars.title || '',
+    description: (vars.description || '').slice(0, 400),
+    url: vars.url || '',
+    hashtags: vars.hashtags || DEFAULT_HASHTAGS
+  };
+  return tpl
+    .replace(/\{title\}/g, () => v.title)
+    .replace(/\{description\}/g, () => v.description)
+    .replace(/\{url\}/g, () => v.url)
+    .replace(/\{hashtags\}/g, () => v.hashtags)
+    .slice(0, maxLen);
+}

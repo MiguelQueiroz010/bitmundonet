@@ -3957,7 +3957,7 @@ window.loadVideosAdmin = async () => {
                 <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
                     <button type="button" class="save-btn" style="padding: 0.45rem 0.75rem; font-size: 0.75rem; background: rgba(255,255,255,0.1); color: #fff;" onclick="showVideoDetailsModal('${v.videoId}')">🔍 Detalhes</button>
                     <button type="button" class="save-btn" style="padding: 0.45rem 0.75rem; font-size: 0.75rem; background: linear-gradient(135deg, #10b981, #3b82f6); color: #fff;" onclick="generateAiPostFromVideo('${v.videoId}')">✨ Post Site (IA)</button>
-                    <button type="button" class="save-btn" style="padding: 0.45rem 0.75rem; font-size: 0.75rem; background: linear-gradient(135deg, #f59e0b, #ec4899); color: #fff;" onclick="triggerRepostWorkflow('${v.videoId}', false, true, true, true)">🚀 Repostar Tudo</button>
+                    <button type="button" class="save-btn" style="padding: 0.45rem 0.75rem; font-size: 0.75rem; background: linear-gradient(135deg, #f59e0b, #ec4899); color: #fff;" onclick="openVideoShareModal('${v.videoId}')">✏️ Legenda &amp; Postar (IG/FB)</button>
                 </div>
             </div>`;
     }).join('');
@@ -3990,7 +3990,7 @@ window.saveRepostSettings = async () => {
     }
 };
 
-window.triggerRepostWorkflow = async (videoId = '', forcePost = true, forceIg = false, forceFb = false, forceReddit = false) => {
+window.triggerRepostWorkflow = async (videoId = '', forcePost = true, forceIg = false, forceFb = false, forceReddit = false, caption = '') => {
     let token = localStorage.getItem('gh_pat_token') || prompt('Insira seu GitHub Personal Access Token (PAT) com permissão workflow:');
     if (!token) return;
     token = token.trim();
@@ -4015,6 +4015,7 @@ window.triggerRepostWorkflow = async (videoId = '', forcePost = true, forceIg = 
                     force_ig: String(!!forceIg),
                     force_fb: String(!!forceFb),
                     force_reddit: String(!!forceReddit),
+                    caption: caption || '',
                     use_ai: String(useAi)
                 }
             })
@@ -4029,6 +4030,53 @@ window.triggerRepostWorkflow = async (videoId = '', forcePost = true, forceIg = 
     } catch (e) {
         showNotification('❌ Erro de rede: ' + e.message, 'error');
     }
+};
+
+// Mesmo modelo para Instagram e Facebook (campo "Template da Legenda" das configurações).
+window.renderCaptionClient = (tpl, v, hashtags) => {
+    const t = (tpl && tpl.trim()) ? tpl : '{title}\n\nVeja mais em: https://bitraiden.org\n{hashtags}';
+    return t
+        .replace(/\{title\}/g, () => v.title || '')
+        .replace(/\{description\}/g, () => (v.description || '').slice(0, 400))
+        .replace(/\{url\}/g, () => v.url || v.link || `https://www.youtube.com/watch?v=${v.videoId}`)
+        .replace(/\{hashtags\}/g, () => hashtags || '#romhacking #ps2 #traducao #bitraiden #games')
+        .slice(0, 2200);
+};
+
+window.openVideoShareModal = (videoId) => {
+    const v = cachedVideosMap[videoId];
+    if (!v) return;
+    const tpl = document.getElementById('repost-ig-template')?.value || '';
+    const tags = document.getElementById('repost-ig-hashtags')?.value || '';
+    const caption = renderCaptionClient(tpl, v, tags).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    window.showModal(`
+        <div class="modal-header">
+            <h3 style="margin: 0; color: var(--admin-primary);">✏️ Legenda &amp; Postar</h3>
+            <button class="save-btn" style="background: #4b5563; color: #fff;" onclick="closeAdminModal()">✕ Fechar</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 0.9rem;">
+            <div style="color: #fff; font-weight: 700;">${(v.title || v.videoId).replace(/</g, '&lt;')}</div>
+            <label style="font-size: 0.8rem; color: #9ca3af;">Legenda (a mesma vai para o Instagram e para a Página do Facebook). Editar aqui vale só para este envio; para mudar o modelo padrão, use "Template da Legenda" nas configurações.</label>
+            <textarea id="video-share-caption" style="height: 170px; font-family: monospace; font-size: 0.82rem;">${caption}</textarea>
+            <label style="display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 0.85rem; color: #e5e7eb;">
+                <input type="checkbox" id="video-share-ig" style="width: 18px; height: 18px;" checked>
+                <span>📸 Instagram Reels ${v.igPosted ? '✅ (já postado)' : ''}</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 0.85rem; color: #e5e7eb;">
+                <input type="checkbox" id="video-share-fb" style="width: 18px; height: 18px;" ${v.fbPosted ? '' : 'checked'}>
+                <span>📘 Página do Facebook ${v.fbPosted ? '✅ (já postado — marcar posta de novo)' : ''}</span>
+            </label>
+            <button type="button" class="save-btn" style="background: linear-gradient(135deg, #f59e0b, #ec4899); color: #fff;" onclick="submitVideoShare('${v.videoId}')">🚀 Postar agora</button>
+        </div>`);
+};
+
+window.submitVideoShare = (videoId) => {
+    const ig = !!document.getElementById('video-share-ig')?.checked;
+    const fb = !!document.getElementById('video-share-fb')?.checked;
+    const caption = (document.getElementById('video-share-caption')?.value || '').trim();
+    if (!ig && !fb) return alert('Selecione Instagram e/ou Facebook.');
+    closeAdminModal();
+    triggerRepostWorkflow(videoId, false, ig, fb, false, caption);
 };
 
 window.showVideoDetailsModal = (videoId) => {
@@ -4052,7 +4100,7 @@ window.showVideoDetailsModal = (videoId) => {
             <div style="background: rgba(0,0,0,0.4); padding: 1rem; border-radius: 8px; max-height: 200px; overflow-y: auto; white-space: pre-wrap; font-size: 0.82rem; color: #d1d5db;">${v.description || 'Sem descrição.'}</div>
             <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
                 <button class="save-btn" style="flex: 1; background: linear-gradient(135deg, #10b981, #3b82f6); color: #fff;" onclick="closeAdminModal(); generateAiPostFromVideo('${v.videoId}')">✨ Gerar Post no Site com IA</button>
-                <button class="save-btn" style="flex: 1; background: linear-gradient(135deg, #f59e0b, #ec4899); color: #fff;" onclick="closeAdminModal(); triggerRepostWorkflow('${v.videoId}', false, true, true, true)">🚀 Repostar em Todas as Redes</button>
+                <button class="save-btn" style="flex: 1; background: linear-gradient(135deg, #f59e0b, #ec4899); color: #fff;" onclick="closeAdminModal(); openVideoShareModal('${v.videoId}')">✏️ Legenda &amp; Postar (IG/FB)</button>
             </div>
         </div>`;
     window.showModal(html);

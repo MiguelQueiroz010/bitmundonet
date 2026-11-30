@@ -43,6 +43,7 @@ const INPUT_FORCE_POST = process.env.INPUT_FORCE_POST === 'true';
 const INPUT_FORCE_IG = process.env.INPUT_FORCE_IG === 'true';
 const INPUT_FORCE_FB = process.env.INPUT_FORCE_FB === 'true';
 const INPUT_FORCE_REDDIT = process.env.INPUT_FORCE_REDDIT === 'true';
+const INPUT_MP4_URL = (process.env.INPUT_MP4_URL || '').trim(); // link do MP4 original (evita baixar do YouTube)
 const INPUT_CAPTION = (process.env.INPUT_CAPTION || '').trim(); // legenda editada no painel (vale para IG e FB)
 const INPUT_USE_AI = process.env.INPUT_USE_AI !== 'false';
 
@@ -225,19 +226,44 @@ async function deleteTempAsset(assetId) {
   } catch (_) {}
 }
 
+// Converte links de compartilhamento (Drive/Dropbox) em link direto de download.
+function directMp4Url(u) {
+  let url = u.trim();
+  const drive = url.match(/drive\.google\.com\/file\/d\/([^/]+)/) || url.match(/drive\.google\.com\/open\?id=([^&]+)/);
+  if (drive) return `https://drive.google.com/uc?export=download&confirm=t&id=${drive[1]}`;
+  if (/dropbox\.com/.test(url)) return url.replace(/[?&]dl=0/, '').replace(/(\?|$)/, (m) => (m === '?' ? '?dl=1&' : '?dl=1'));
+  return url;
+}
+
+async function downloadMp4(url, dest) {
+  const res = await fetch(directMp4Url(url), { redirect: 'follow' });
+  if (!res.ok) throw new PermanentError(`URL do MP4 retornou HTTP ${res.status}. Confira se o link é público.`);
+  const type = (res.headers.get('content-type') || '').toLowerCase();
+  if (type.includes('text/html')) {
+    throw new PermanentError('A URL do MP4 abriu uma página (HTML), não o arquivo. Use um link direto/público de download.');
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length < 10000) throw new PermanentError('Arquivo baixado da URL do MP4 é pequeno demais; link inválido.');
+  fs.writeFileSync(dest, buf);
+}
+
 async function publishToInstagramReels(video, settings) {
   if (!IG_USER_ID || !IG_ACCESS_TOKEN) {
     throw new PermanentError('Secrets IG_USER_ID ou IG_ACCESS_TOKEN não configuradas no GitHub.');
   }
 
   const tmpFile = path.join('/tmp', `${video.videoId}.mp4`);
+  const mp4Source = INPUT_MP4_URL || video.mp4Url || '';
   let cookiesArg = '';
-  if (YT_COOKIES) {
+  if (!mp4Source && YT_COOKIES) {
     const cookiesFile = '/tmp/yt-cookies.txt';
     fs.writeFileSync(cookiesFile, YT_COOKIES, { mode: 0o600 });
     cookiesArg = `--cookies "${cookiesFile}"`;
   }
-  try {
+  if (mp4Source) {
+    console.log('📥 Usando MP4 informado (sem yt-dlp).');
+    await downloadMp4(mp4Source, tmpFile);
+  } else try {
     execSync(`yt-dlp --js-runtimes node ${cookiesArg} -f "bv*[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[ext=mp4]/b" --merge-output-format mp4 -o "${tmpFile}" "${video.link}"`, {
       stdio: ['ignore', 'inherit', 'pipe']
     });
@@ -575,6 +601,7 @@ async function main() {
       sitePostId: existing.sitePostId || null,
       igPosted: !!existing.igPosted,
       igMediaId: existing.igMediaId || null,
+      mp4Url: existing.mp4Url || null,
       igError: existing.igError || null,
       igAttempts: existing.igAttempts || 0,
       igLastAttemptAt: existing.igLastAttemptAt || null,
@@ -606,7 +633,7 @@ async function main() {
     if (needIg) {
       console.log(`📸 Publicando Reel no Instagram para: ${video.title}`);
       try {
-        const igMediaId = await publishToInstagramReels(video, settings);
+        const igMediaId = await publishToInstagramReels({ ...video, mp4Url: existing.mp4Url }, settings);
         record.igPosted = true;
         record.igMediaId = igMediaId;
         record.igError = null;

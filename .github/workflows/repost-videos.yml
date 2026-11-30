@@ -37,6 +37,10 @@ on:
         description: 'Legenda personalizada (Instagram e Facebook) - opcional'
         required: false
         default: ''
+      mp4_url:
+        description: 'Link direto do MP4 original (opcional, evita baixar do YouTube)'
+        required: false
+        default: ''
       use_ai:
         description: 'Usar Gemini AI para resumir e formatar o post (true/false)'
         required: false
@@ -95,6 +99,7 @@ jobs:
           INPUT_FORCE_FB: ${{ github.event.inputs.force_fb }}
           INPUT_FORCE_REDDIT: ${{ github.event.inputs.force_reddit }}
           INPUT_CAPTION: ${{ github.event.inputs.caption }}
+          INPUT_MP4_URL: ${{ github.event.inputs.mp4_url }}
           INPUT_USE_AI: ${{ github.event.inputs.use_ai }}
         run: node tools/repost_videos.js
 

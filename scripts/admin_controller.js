@@ -3990,7 +3990,7 @@ window.saveRepostSettings = async () => {
     }
 };
 
-window.triggerRepostWorkflow = async (videoId = '', forcePost = true, forceIg = false, forceFb = false, forceReddit = false, caption = '') => {
+window.triggerRepostWorkflow = async (videoId = '', forcePost = true, forceIg = false, forceFb = false, forceReddit = false, caption = '', mp4Url = '') => {
     let token = localStorage.getItem('gh_pat_token') || prompt('Insira seu GitHub Personal Access Token (PAT) com permissão workflow:');
     if (!token) return;
     token = token.trim();
@@ -4016,6 +4016,7 @@ window.triggerRepostWorkflow = async (videoId = '', forcePost = true, forceIg = 
                     force_fb: String(!!forceFb),
                     force_reddit: String(!!forceReddit),
                     caption: caption || '',
+                    mp4_url: mp4Url || '',
                     use_ai: String(useAi)
                 }
             })
@@ -4058,6 +4059,8 @@ window.openVideoShareModal = (videoId) => {
             <div style="color: #fff; font-weight: 700;">${(v.title || v.videoId).replace(/</g, '&lt;')}</div>
             <label style="font-size: 0.8rem; color: #9ca3af;">Legenda (a mesma vai para o Instagram e para a Página do Facebook). Editar aqui vale só para este envio; para mudar o modelo padrão, use "Template da Legenda" nas configurações.</label>
             <textarea id="video-share-caption" style="height: 170px; font-family: monospace; font-size: 0.82rem;">${caption}</textarea>
+            <label style="font-size: 0.8rem; color: #9ca3af;">URL do MP4 (opcional, só Instagram): link direto/público do vídeo original (GitHub Release, Dropbox, Drive, R2...). Preenchido, o Instagram não baixa do YouTube.</label>
+            <input type="url" id="video-share-mp4" value="${(v.mp4Url || '').replace(/"/g, '&quot;')}" placeholder="https://.../video.mp4">
             <label style="display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 0.85rem; color: #e5e7eb;">
                 <input type="checkbox" id="video-share-ig" style="width: 18px; height: 18px;" checked>
                 <span>📸 Instagram Reels ${v.igPosted ? '✅ (já postado)' : ''}</span>
@@ -4074,9 +4077,14 @@ window.submitVideoShare = (videoId) => {
     const ig = !!document.getElementById('video-share-ig')?.checked;
     const fb = !!document.getElementById('video-share-fb')?.checked;
     const caption = (document.getElementById('video-share-caption')?.value || '').trim();
+    const mp4 = (document.getElementById('video-share-mp4')?.value || '').trim();
     if (!ig && !fb) return alert('Selecione Instagram e/ou Facebook.');
     closeAdminModal();
-    triggerRepostWorkflow(videoId, false, ig, fb, false, caption);
+    if (mp4) {
+        // guarda no vídeo para as próximas tentativas (inclusive as automáticas)
+        setDoc(doc(db, 'reposted_videos', videoId), { videoId, mp4Url: mp4 }, { merge: true }).catch(() => {});
+    }
+    triggerRepostWorkflow(videoId, false, ig, fb, false, caption, mp4);
 };
 
 window.showVideoDetailsModal = (videoId) => {

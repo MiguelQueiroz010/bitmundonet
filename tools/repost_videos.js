@@ -552,9 +552,9 @@ async function main() {
     const existing = existingSnap.exists ? existingSnap.data() : {};
 
     const needPost = (INPUT_FORCE_POST || settings.autoCreatePost) && !existing.sitePosted;
-    const needIg = shouldTry(existing, 'ig', { forced: INPUT_FORCE_IG, enabled: !!settings.autoPostIg }) && !blocked.ig;
-    const needFb = shouldTry(existing, 'fb', { forced: INPUT_FORCE_FB, enabled: !!settings.autoPostFb }) && !blocked.fb;
-    const needReddit = shouldTry(existing, 'reddit', { forced: INPUT_FORCE_REDDIT, enabled: !!settings.autoPostReddit }) && !blocked.reddit;
+    const needIg = shouldTry(existing, 'ig', { forced: INPUT_FORCE_IG, repost: !!INPUT_VIDEO_ID, enabled: !!settings.autoPostIg }) && !blocked.ig;
+    const needFb = shouldTry(existing, 'fb', { forced: INPUT_FORCE_FB, repost: !!INPUT_VIDEO_ID, enabled: !!settings.autoPostFb }) && !blocked.fb;
+    const needReddit = shouldTry(existing, 'reddit', { forced: INPUT_FORCE_REDDIT, repost: !!INPUT_VIDEO_ID, enabled: !!settings.autoPostReddit }) && !blocked.reddit;
 
     const wantsSocial = needIg || needFb || needReddit;
     const forcedAny = INPUT_FORCE_IG || INPUT_FORCE_FB || INPUT_FORCE_REDDIT;

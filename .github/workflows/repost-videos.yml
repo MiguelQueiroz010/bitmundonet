@@ -60,9 +60,6 @@ jobs:
     # desde que a variável do repositório LOCAL_RUNNER seja 'true' (veja tools/local-runner/LEIA-ME.md).
     # Todo o resto (site, Facebook, agendamento) continua no GitHub.
     runs-on: ${{ (vars.LOCAL_RUNNER == 'true' && github.event.inputs.force_ig == 'true' && github.event.inputs.mp4_url == '') && fromJSON('["self-hosted","bitraiden-local"]') || 'ubuntu-latest' }}
-    defaults:
-      run:
-        shell: bash
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v3
@@ -95,7 +92,7 @@ jobs:
       - name: Update yt-dlp (PC local)
         if: ${{ runner.environment == 'self-hosted' }}
         continue-on-error: true
-        run: yt-dlp -U || python -m pip install -U "yt-dlp[default]"
+        run: yt-dlp -U
 
       - name: Run Repost Script
         id: repost
@@ -131,9 +128,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          curl -X POST \
-            -H "Accept: application/vnd.github.v3+json" \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/dispatches" \
-            -d '{"ref":"master"}'
+        run: node tools/trigger_deploy.js

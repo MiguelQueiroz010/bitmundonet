@@ -5,6 +5,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import os from 'os';
 import { execSync } from 'child_process';
 import admin from 'firebase-admin';
 import { PermanentError, isPermanentGraphError, redact, shouldTry, filterRecent, renderCaption } from './repost_lib.js';
@@ -252,11 +253,11 @@ async function publishToInstagramReels(video, settings) {
     throw new PermanentError('Secrets IG_USER_ID ou IG_ACCESS_TOKEN não configuradas no GitHub.');
   }
 
-  const tmpFile = path.join('/tmp', `${video.videoId}.mp4`);
+  const tmpFile = path.join(os.tmpdir(), `${video.videoId}.mp4`);
   const mp4Source = INPUT_MP4_URL || video.mp4Url || '';
   let cookiesArg = '';
   if (!mp4Source && YT_COOKIES) {
-    const cookiesFile = '/tmp/yt-cookies.txt';
+    const cookiesFile = path.join(os.tmpdir(), 'yt-cookies.txt');
     fs.writeFileSync(cookiesFile, YT_COOKIES, { mode: 0o600 });
     cookiesArg = `--cookies "${cookiesFile}"`;
   }

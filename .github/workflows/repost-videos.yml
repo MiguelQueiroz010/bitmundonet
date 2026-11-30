@@ -56,7 +56,13 @@ concurrency:
 
 jobs:
   repost-videos:
-    runs-on: ubuntu-latest
+    # Instagram sem URL de MP4 -> roda no PC do dono (IP residencial, sem bot-check),
+    # desde que a variável do repositório LOCAL_RUNNER seja 'true' (veja tools/local-runner/LEIA-ME.md).
+    # Todo o resto (site, Facebook, agendamento) continua no GitHub.
+    runs-on: ${{ (vars.LOCAL_RUNNER == 'true' && github.event.inputs.force_ig == 'true' && github.event.inputs.mp4_url == '') && fromJSON('["self-hosted","bitraiden-local"]') || 'ubuntu-latest' }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v3
@@ -70,6 +76,7 @@ jobs:
         run: npm install firebase-admin
 
       - name: Install yt-dlp & ffmpeg (for Instagram Reels MP4)
+        if: ${{ runner.environment == 'github-hosted' }}
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg python3-pip
           python3 -m pip install -U "yt-dlp[default]" bgutil-ytdlp-pot-provider
@@ -77,12 +84,18 @@ jobs:
       # Gera o PO Token do YouTube (reduz o bot-check em IP de servidor), sem usar cookies da conta.
       # Se falhar, o restante do fluxo segue normalmente.
       - name: Start PO Token provider (bgutil)
+        if: ${{ runner.environment == 'github-hosted' }}
         continue-on-error: true
         run: |
           docker run --name bgutil-provider -d --init -p 127.0.0.1:4416:4416 brainicism/bgutil-ytdlp-pot-provider
           for i in $(seq 1 20); do
             curl -fsS http://127.0.0.1:4416/ping && break || sleep 2
           done
+
+      - name: Update yt-dlp (PC local)
+        if: ${{ runner.environment == 'self-hosted' }}
+        continue-on-error: true
+        run: yt-dlp -U || python -m pip install -U "yt-dlp[default]"
 
       - name: Run Repost Script
         id: repost

@@ -46,4 +46,8 @@ assert.equal(renderCaption('{title} | {url} | {hashtags}', { title: 'A$&B', url:
 assert.ok(renderCaption('', { title: 'T' }).startsWith('T'));
 assert.equal(renderCaption('abcdef', {}, 3), 'abc');
 
+assert.equal(shouldTry({ fbPosted: true }, 'fb', { forced: true }), false);
+assert.equal(shouldTry({ fbPosted: true }, 'fb', { forced: true, repost: true }), true);
+assert.equal(shouldTry({ fbPosted: true }, 'fb', { enabled: true, repost: true }), false);
+
 console.log('repost_lib: todos os testes passaram');

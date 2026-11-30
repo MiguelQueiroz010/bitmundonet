@@ -35,8 +35,10 @@ export function redact(text, secrets = []) {
  * Decide se ainda vale tentar uma rede para um vídeo.
  * existing: documento reposted_videos; prefix: 'ig' | 'fb' | 'reddit'.
  */
-export function shouldTry(existing, prefix, { forced = false, enabled = false, now = Date.now() } = {}) {
+export function shouldTry(existing, prefix, { forced = false, enabled = false, repost = false, now = Date.now() } = {}) {
   if (!(forced || enabled)) return false;
+  // "repost": o usuário pediu um vídeo específico, então postar de novo é intencional.
+  if (forced && repost) return true;
   if (existing[`${prefix}Posted`]) return false;
   if (forced) return true;
   if (existing[`${prefix}GaveUp`]) return false;

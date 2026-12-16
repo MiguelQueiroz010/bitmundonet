@@ -16,6 +16,7 @@ import { parseArticleTags, renderTopics, articlePath } from './utils.js';
 import { updateAllSeoTags } from './update_seo_tags.js';
 import { loadSeoConfig, injectGlobalHeadEverywhere, gitLastMod, toIsoDate } from './seo_lib.js';
 import { buildPosts, buildFeed, buildToolPages, build404 } from './build_pages.js';
+import { buildEnglishPages, EN_HREFLANG_PAIRS } from './build_en.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -953,18 +954,32 @@ function generateSitemap(projects, extraEntries, cfg) {
         };
     });
 
+    const pairByLoc = new Map();
+    EN_HREFLANG_PAIRS.forEach(pair => {
+        const alts = [
+            { hreflang: 'pt-BR', href: `${BASE_URL}${pair.pt}` },
+            { hreflang: 'en', href: `${BASE_URL}${pair.en}` },
+            { hreflang: 'x-default', href: `${BASE_URL}${pair.en}` }
+        ];
+        pairByLoc.set(`${BASE_URL}${pair.pt}`, alts);
+        pairByLoc.set(`${BASE_URL}${pair.en}`, alts);
+    });
+
     const allUrls = [...corePages, ...projectUrls, ...(extraEntries || [])];
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${allUrls.map(u => {
     let imgBlock = '';
     if (u.image) {
         imgBlock = `\n    <image:image>\n      <image:loc>${escapeXml(u.image.loc)}</image:loc>\n      <image:title>${escapeXml(u.image.title)}</image:title>\n      <image:caption>${escapeXml(u.image.caption)}</image:caption>\n    </image:image>`;
     }
+    const alts = u.alternates || pairByLoc.get(u.loc) || [];
+    const altBlock = alts.map(a => `\n    <xhtml:link rel="alternate" hreflang="${escapeXml(a.hreflang)}" href="${escapeXml(a.href)}" />`).join('');
     const lastmod = u.lastmod ? `\n    <lastmod>${u.lastmod}</lastmod>` : '';
-    return `  <url>\n    <loc>${escapeXml(u.loc)}</loc>${lastmod}\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>${imgBlock}\n  </url>`;
+    return `  <url>\n    <loc>${escapeXml(u.loc)}</loc>${lastmod}\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>${altBlock}${imgBlock}\n  </url>`;
 }).join('\n')}
 </urlset>
 `;
@@ -1086,10 +1101,11 @@ async function main() {
 
     const cfg = loadSeoConfig();
 
-    // Individually indexable pages for articles and tools (+ RSS and 404)
+    // Individually indexable pages for articles and tools (+ RSS, 404, and /en/ English SEO pages)
     const { posts, entries: postEntries } = buildPosts(articles, cfg);
     buildFeed(posts, cfg);
     const { entries: toolEntries, pathById: toolPaths } = buildToolPages(tools, cfg);
+    const { entries: enEntries } = buildEnglishPages({ projects, articles, tools, cfg });
     build404(cfg);
 
     // Update Homepage (index.html), Tools & Library with pre-rendered content
@@ -1098,7 +1114,7 @@ async function main() {
     updateLibraryPage(library);
 
     // Generate Sitemap & Update robots.txt
-    generateSitemap(projects, [...postEntries, ...toolEntries], cfg);
+    generateSitemap(projects, [...postEntries, ...toolEntries, ...enEntries], cfg);
 
     // Fix remaining domains
     fixDomainReferences();

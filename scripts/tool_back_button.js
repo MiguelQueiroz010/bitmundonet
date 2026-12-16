@@ -156,6 +156,14 @@
 
     ensurePwaRequirements();
 
+    // Carrega motor de tradução se ainda não estiver na página
+    if (!document.querySelector('script[src*="translator.js"]')) {
+        const trScript = document.createElement('script');
+        trScript.src = '/scripts/translator.js';
+        trScript.defer = true;
+        (document.head || document.documentElement).appendChild(trScript);
+    }
+
     // ─── 2. Captura do evento de instalação PWA ────────────────────────────────────
     let deferredPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -350,7 +358,39 @@
             controls.appendChild(installBtn);
         }
 
+        // ── Seletor de Idioma para ferramentas standalone (sem navbar.html) ────────
+        const hasNavbar = !!document.getElementById('navbar') || !!document.querySelector('[w3-include-html*="navbar.html"]');
+        if (!hasNavbar) {
+            const langWrap = document.createElement('div');
+            langWrap.id = 'bitmundo-tool-lang-wrap';
+            langWrap.className = 'notranslate';
+            langWrap.setAttribute('translate', 'no');
+            langWrap.innerHTML = `
+                <button type="button" id="bitmundo-tool-lang-btn" class="bitmundo-tool-pill" aria-haspopup="true" aria-expanded="false" title="Idioma / Language">
+                    <span class="btn-icon bm-lang-active-flag">🇧🇷</span>
+                    <span class="bm-lang-code">PT</span>
+                    <span style="font-size:0.7rem;opacity:0.75;">▾</span>
+                </button>
+                <div id="bitmundo-tool-lang-menu" role="menu">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:0.1rem 0.25rem 0.35rem;border-bottom:1px solid rgba(255,255,255,0.08);">
+                        <span style="font-size:0.68rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#9ca3af;">Language</span>
+                        <span style="font-size:0.62rem;font-weight:700;color:#60a5fa;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3);padding:0.1rem 0.4rem;border-radius:99px;">Auto</span>
+                    </div>
+                    <input type="text" id="bitmundo-tool-lang-search" class="bm-lang-search" placeholder="Search language..." autocomplete="off" />
+                    <div class="bm-lang-list" id="bitmundo-tool-lang-list"></div>
+                    <div class="bm-lang-footer">
+                        <span>Google Translate</span>
+                        <a href="/en/" class="bm-lang-en-link" data-no-pjax="true">English Hub &rarr;</a>
+                    </div>
+                </div>
+            `;
+            controls.appendChild(langWrap);
+        }
+
         document.body.appendChild(controls);
+        if (window.BitMundoTranslator && typeof window.BitMundoTranslator.initUI === 'function') {
+            window.BitMundoTranslator.initUI();
+        }
     }
 
     if (document.readyState === 'loading') {

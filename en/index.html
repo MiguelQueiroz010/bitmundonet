@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bit.Raiden — PS2 ROM Hacking, Mods &amp; Online Browser Tools</title>
+
+    <meta name="description" content="Free browser-based PlayStation 2 ROM hacking tools (Raiden Web Patcher, DBZ HOG Extractor, AFS Audio Station, TTxT Script Editor) and PS2/PS1 game translation projects." />
+    <meta name="keywords" content="ps2 romhacking, ps2 iso patcher online, hog extractor dbz, afs audio extractor, adx player online, rom hacking tools, bitraiden, bitmundo" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="author" content="Bit.Raiden" />
+    <link rel="canonical" href="https://bitraiden.org/en/" />
+    <link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/" />
+    <link rel="alternate" hreflang="en" href="https://bitraiden.org/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/" />
+    <meta name="theme-color" content="#020814" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bit.Raiden — ROM Hacking &amp; Tools" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="pt_BR" />
+    <meta property="og:url" content="https://bitraiden.org/en/" />
+    <meta property="og:title" content="Bit.Raiden — PS2 ROM Hacking, Mods &amp; Online Browser Tools" />
+    <meta property="og:description" content="Free browser-based PlayStation 2 ROM hacking tools (Raiden Web Patcher, DBZ HOG Extractor, AFS Audio Station, TTxT Script Editor) and PS2/PS1 game translation projects." />
+    <meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta property="og:image:secure_url" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta property="og:image:alt" content="Bit.Raiden — PS2 ROM Hacking, Mods &amp; Online Browser Tools" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@BitRaiden" />
+    <meta name="twitter:creator" content="@BitRaiden" />
+    <meta name="twitter:url" content="https://bitraiden.org/en/" />
+    <meta name="twitter:title" content="Bit.Raiden — PS2 ROM Hacking, Mods &amp; Online Browser Tools" />
+    <meta name="twitter:description" content="Free browser-based PlayStation 2 ROM hacking tools (Raiden Web Patcher, DBZ HOG Extractor, AFS Audio Station, TTxT Script Editor) and PS2/PS1 game translation projects." />
+    <meta name="twitter:image" content="https://bitraiden.org/bitmundo_logo.png" />
+
+    <link rel="apple-touch-icon" sizes="180x180" href="/fav/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/fav/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/fav/favicon-16x16.png" />
+    <link rel="manifest" href="/fav/site.webmanifest" />
+
+    <link rel="stylesheet" href="/css/style.css" />
+
+    <script src="https://www.w3schools.com/lib/w3data.js"></script>
+    <script type="text/javascript" src="/scripts/navbar.js"></script>
+    <script type="module" src="/scripts/navbar_auth.js"></script>
+    <script type="text/javascript" src="/scripts/router.js"></script>
+
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://bitraiden.org/en/#website",
+      "url": "https://bitraiden.org/en/",
+      "name": "Bit.Raiden — ROM Hacking & Tools",
+      "inLanguage": "en",
+      "description": "Online PS2/PS1 ROM hacking tools and game translation projects by Bit.Raiden.",
+      "publisher": {
+        "@id": "https://bitraiden.org/#organization"
+      }
+    }
+  ]
+}
+    </script>
+
+    <style>
+        .en-crumbs { font-size: 0.85rem; color: var(--text-muted); margin: 1.25rem 0; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+        .en-crumbs a { color: #60a5fa; text-decoration: underline; text-underline-offset: 3px; }
+        .en-hero { padding: 2.25rem; margin-bottom: 2rem; border-radius: 18px; }
+        .en-badge { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; background: rgba(59,130,246,0.16); border: 1px solid rgba(59,130,246,0.4); color: #93c5fd; margin-bottom: 1rem; }
+        .en-cta-row { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 1.5rem; }
+        .en-btn-primary { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.85rem 1.6rem; border-radius: 10px; font-weight: 700; background: linear-gradient(135deg, #3b82f6, #2563eb); color: #ffffff !important; box-shadow: 0 8px 24px rgba(59,130,246,0.35); transition: transform 0.2s, box-shadow 0.2s; }
+        .en-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(59,130,246,0.5); }
+        .en-btn-secondary { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.85rem 1.4rem; border-radius: 10px; font-weight: 600; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); color: #f3f4f6 !important; }
+        .en-btn-secondary:hover { background: rgba(255,255,255,0.12); border-color: #60a5fa; }
+        .en-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.25rem; margin-top: 1.25rem; }
+        .en-card { display: flex; flex-direction: column; justify-content: space-between; padding: 1.25rem; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); transition: border-color 0.2s, transform 0.2s; }
+        .en-card:hover { border-color: rgba(59,130,246,0.5); transform: translateY(-2px); }
+        .en-card h3 { font-size: 1.05rem; margin-bottom: 0.5rem; color: #f3f4f6; text-transform: none; }
+        .en-card p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.55; margin-bottom: 1rem; }
+        .en-card-img { width: 100%; height: 155px; object-fit: cover; border-radius: 10px; margin-bottom: 0.85rem; background: rgba(0,0,0,0.3); }
+        .en-tag-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+        .en-tag { font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 6px; background: rgba(59,130,246,0.15); color: #93c5fd; border: 1px solid rgba(59,130,246,0.3); }
+        .en-tag.gold { background: rgba(250,204,21,0.14); color: #fde047; border-color: rgba(250,204,21,0.35); }
+        .en-section { padding: 1.85rem; margin-bottom: 1.75rem; border-radius: 16px; }
+        .en-list { display: grid; gap: 0.65rem; margin: 1rem 0; padding-left: 1.2rem; list-style: disc; color: var(--text-muted); }
+        .en-faq { display: grid; gap: 1rem; margin-top: 1rem; }
+        .en-faq-item { padding: 1rem 1.2rem; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
+        .en-faq-item h3 { font-size: 0.98rem; text-transform: none; color: #93c5fd; margin-bottom: 0.4rem; }
+        .en-faq-item p { font-size: 0.9rem; color: var(--text-muted); margin: 0; }
+        .en-subnav { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.5rem; }
+        .en-subnav a { font-size: 0.84rem; padding: 0.4rem 0.85rem; border-radius: 99px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #e5e7eb; }
+        .en-subnav a:hover, .en-subnav a.active { background: rgba(59,130,246,0.2); border-color: #3b82f6; color: #ffffff; }
+    </style>
+    <!-- SEO:GLOBAL_START -->
+    <meta name="google-adsense-account" content="ca-pub-6401015076542561" />
+    <link rel="alternate" type="application/rss+xml" title="RomHacking do Raiden - Novidades" href="https://bitraiden.org/feed.xml" />
+    <script>window.__BM_SEO={"ga4":"G-3BYVYD0BXY","ads":"AW-968082101","adsDownloadLabel":"","banner":true,"consentDefault":"denied"};</script>
+    <script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});
+try{var s=JSON.parse(localStorage.getItem('bm_consent')||'null');if(s){var v=s.granted?'granted':'denied';gtag('consent','update',{ad_storage:v,ad_user_data:v,ad_personalization:v,analytics_storage:v});}}catch(e){}
+gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101');
+</script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-3BYVYD0BXY"></script>
+    <script defer src="/scripts/seo_runtime.js"></script>
+    <!-- SEO:GLOBAL_END -->
+</head>
+
+<body>
+    <div w3-include-html="/navbar.html"></div>
+    <script>w3IncludeHTML();</script>
+
+    <main class="container">
+        <nav class="en-crumbs" aria-label="Breadcrumb">
+            <a href="/en/">English Hub</a>
+            
+        </nav>
+
+        <div class="en-subnav">
+            <a href="/en/" class="active">Home</a>
+            <a href="/en/raiden-patcher.html" class="">Raiden Web Patcher</a>
+            <a href="/en/hog-extractor.html" class="">HOG Extractor</a>
+            <a href="/en/afs-audio-station.html" class="">AFS Audio Station</a>
+            <a href="/en/ttxt-script-editor.html" class="">TTxT Script Editor</a>
+            <a href="/en/tools.html" class="">All Tools</a>
+            <a href="/en/projects.html" class="">Projects</a>
+            <a href="/en/about.html" class="">About</a>
+        </div>
+
+
+        <section class="glass-panel en-hero">
+            <span class="en-badge">Global ROM Hacking &amp; Browser Utilities</span>
+            <h1 class="hero-title">Bit.Raiden — <span class="text-gradient">PS2 &amp; PS1 ROM Hacking</span> &amp; Browser Modding Tools</h1>
+            <p class="hero-subtitle" style="margin-top:0.85rem;max-width:820px;">
+                Explore zero-install browser tools for PlayStation 2 ISO patching, Dragon Ball Z HOG unpacking, CRI ADX/AFS audio extraction,
+                game script translation, and custom console ROM hacking releases.
+            </p>
+            <div class="en-cta-row">
+                <a href="/en/raiden-patcher.html" class="en-btn-primary">Try Raiden Web Patcher &rarr;</a>
+                <a href="/en/tools.html" class="en-btn-secondary">Browse All Online Tools</a>
+                <a href="/index.html?lang=en" class="en-btn-secondary" data-no-pjax="true">Open Full Portal (Auto-Translated)</a>
+            </div>
+        </section>
+
+        <section class="glass-panel en-section">
+            <h2 class="section-title">Featured Online Browser Tools (100% Client-Side)</h2>
+            <p style="color:var(--text-muted);margin-bottom:0.5rem;">Every utility runs locally in your browser with offline PWA support — no server uploads required.</p>
+            <div class="en-grid">
+                <a href="/en/raiden-patcher.html" class="en-card">
+                    <div>
+                        <div class="en-tag-row"><span class="en-tag">PS2 ISO</span><span class="en-tag gold">Offline PWA</span></div>
+                        <h3>⚡ Raiden Web Patcher</h3>
+                        <p>Apply RPT translation patches and mods directly to PlayStation 2 ISO images inside your browser with low RAM usage.</p>
+                    </div>
+                    <span style="color:#60a5fa;font-weight:700;font-size:0.85rem;">Learn More &amp; Launch &rarr;</span>
+                </a>
+                <a href="/en/hog-extractor.html" class="en-card">
+                    <div>
+                        <div class="en-tag-row"><span class="en-tag">DBZ PS2</span><span class="en-tag gold">Unpacker</span></div>
+                        <h3>📦 HOG Extractor Online</h3>
+                        <p>Unpack .HOG containers, textures, and models from Dragon Ball Z Budokai Tenkaichi / Sparking PS2 titles.</p>
+                    </div>
+                    <span style="color:#60a5fa;font-weight:700;font-size:0.85rem;">Learn More &amp; Launch &rarr;</span>
+                </a>
+                <a href="/en/afs-audio-station.html" class="en-card">
+                    <div>
+                        <div class="en-tag-row"><span class="en-tag">AFS / ADX</span><span class="en-tag gold">Audio</span></div>
+                        <h3>🎵 AFS Audio Station</h3>
+                        <p>Preview and extract CRI ADX, AHX, and AIX audio tracks from Dreamcast, PS2, and PSP .AFS archives in real time.</p>
+                    </div>
+                    <span style="color:#60a5fa;font-weight:700;font-size:0.85rem;">Learn More &amp; Launch &rarr;</span>
+                </a>
+                <a href="/en/ttxt-script-editor.html" class="en-card">
+                    <div>
+                        <div class="en-tag-row"><span class="en-tag">Scripts</span><span class="en-tag gold">Localization</span></div>
+                        <h3>📝 TTxT Script Translator</h3>
+                        <p>Side-by-side dialogue translation workbench with visual line-break markers (↵) and custom script delimiters.</p>
+                    </div>
+                    <span style="color:#60a5fa;font-weight:700;font-size:0.85rem;">Learn More &amp; Launch &rarr;</span>
+                </a>
+            </div>
+        </section>
+
+        <section class="glass-panel en-section">
+            <h2 class="section-title">Latest ROM Hacking &amp; Translation Projects (10)</h2>
+            <p style="color:var(--text-muted);">Originally crafted in Portuguese (PT-BR) and browsable worldwide with automatic translation.</p>
+            <div class="en-grid">
+                
+                <a href="/projetos/alundra2.html?lang=en" class="en-card" data-no-pjax="true">
+                    <div>
+                        <img src="/projects/psx/alundra2/media/capa.jpg" alt="Alundra 2" class="en-card-img" loading="lazy" />
+                        <div class="en-tag-row">
+                            <span class="en-tag">PlayStation</span>
+                            <span class="en-tag gold">94%</span>
+                        </div>
+                        <h3>Alundra 2</h3>
+                        <p>Uma Nova Lenda Começa</p>
+                    </div>
+                    <span style="color:#60a5fa;font-weight:700;font-size:0.85rem;">View Project in English &rarr;</span>
+                </a>
+
+                <a href="/projetos/genji.html?lang=en" class="en-card" data-no-pjax="true">
+                    <div>
+                        <img src="/projects/ps2/genji/media/poster.jpg" alt="Genji: Alvorecer dos Samurais" class="en-card-img" loading="lazy" />
+                        <div class="en-tag-row">
+                            <span class="en-tag">PlayStation 2</span>
+                            <span class="en-tag gold">100%</span>
+                        </div>
+                        <h3>Genji: Alvorecer dos Samurais</h3>
+                        <p>Dawn of The Samurai - Tradução PT-BR</p>
+                    </div>
+                    <span style="color:#60a5fa;font-weight:700;font-size:0.85rem;">View Project in English &rarr;</span>
+                </a>
+
+                <a href="/projetos/ironman.html?lang=en" class="en-card" data-no-pjax="true">
+                    <div>
+                        <img src="https://i.postimg.cc/Jn6v3R8M/capa-br.jpg" alt="Iron Man" class="en-card-img" loading="lazy" />
+                        <div class="en-tag-row">
+                            <span class="en-tag">PlayStation 2</span>
+                            <span class="en-tag gold">50%</span>
+                        </div>
+                        <h3>Iron Man</h3>
+                        <p>Homem de Ferro</p>
+                    </div>
+                    <span style="color:#60a5fa;font-weight:700;font-size:0.85rem;">View Project in English &rarr;</span>
+                </a>
+
+                <a href="/projetos/ninja3br.html?lang=en" class="en-card" data-no-pjax="true">
+                    <div>
+                        <img src="/projects/ps2/ninja3br/media/Capa.jpg" alt="Naruto: Ultimate Ninja 3" class="en-card-img" loading="lazy" />
+                        <div class="en-tag-row">
+                            <span class="en-tag">PlayStation 2</span>
+                            <span class="en-tag gold">83%</span>
+                        </div>
+                        <h3>Naruto: Ultimate Ninja 3</h3>
+                        <p>Em Breve - Tradução PT-BR</p>
+                    </div>
+                    <span style="color:#60a5fa;font-weight:700;font-size:0.85rem;">View Project in English &rarr;</span>
+                </a>
+
+                <a href="/projetos/ninja5br.html?lang=en" class="en-card" data-no-pjax="true">
+                    <div>
+                        <img src="/projects/ps2/ninja5br/media/poster.png" alt="Naruto Shippuden: Ultimate Ninja 5+" class="en-card-img" loading="lazy" />
+                        <div class="en-tag-row">
+                            <span class="en-tag">PlayStation 2</span>
+                            <span class="en-tag gold">100%</span>
+                        </div>
+                        <h3>Naruto Shippuden: Ultimate Ninja 5+</h3>
+                        <p>Versão Brasileira (Rev9)</p>
+                    </div>
+                    <span style="color:#60a5fa;font-weight:700;font-size:0.85rem;">View Project in English &rarr;</span>
+                </a>
+
+                <a href="/projetos/ninja5plus.html?lang=en" class="en-card" data-no-pjax="true">
+                    <div>
+                        <img src="/projects/ps2/ninja5+/media/poster.jpg" alt="Naruto Shippuden: Ultimate Ninja 5+ Mod" class="en-card-img" loading="lazy" />
+                        <div class="en-tag-row">
+                            <span class="en-tag">PlayStation 2</span>
+                            <span class="en-tag gold">100%</span>
+                        </div>
+                        <h3>Naruto Shippuden: Ultimate Ninja 5+ Mod</h3>
+                        <p>NTSC 60Hz &amp; Fixes</p>
+                    </div>
+                    <span style="color:#60a5fa;font-weight:700;font-size:0.85rem;">View Project in English &rarr;</span>
+                </a>
+            </div>
+            <div class="en-cta-row">
+                <a href="/en/projects.html" class="en-btn-secondary">View All 10 Projects &rarr;</a>
+            </div>
+        </section>
+        
+    </main>
+
+    <footer>
+        <div w3-include-html="/footer.html">
+            <p>
+                <span class="footer-copyright">&copy; <b>Bit.Raiden (RomHacking do Raiden)</b> 2026. All rights reserved.</span>
+                <span class="footer-sep">|</span>
+                <a href="/en/" class="footer-link">English</a>
+                <span class="footer-sep">|</span>
+                <a href="/en/about.html" class="footer-link">About</a>
+                <span class="footer-sep">|</span>
+                <a href="/termos.html?lang=en" class="footer-link" data-no-pjax="true">Terms of Use</a>
+                <span class="footer-sep">|</span>
+                <a href="/privacidade.html?lang=en" class="footer-link" data-no-pjax="true">Privacy Policy</a>
+            </p>
+        </div>
+        <script>w3IncludeHTML();</script>
+    </footer>
+</body>
+
+</html>

@@ -113,6 +113,8 @@ ${o.body}
             <p>
                 <span class="footer-copyright">&copy; <b>${escapeHtml(cfg.siteName)} (Bit.Raiden)</b> ${new Date().getFullYear()}. Todos os direitos reservados.</span>
                 <span class="footer-sep">|</span>
+                <a href="/en/" class="footer-link notranslate" translate="no" data-no-pjax="true">English</a>
+                <span class="footer-sep">|</span>
                 <a href="/about.html" class="footer-link">Sobre &amp; Contato</a>
                 <span class="footer-sep">|</span>
                 <a href="/termos.html" class="footer-link">Termos de Uso</a>

@@ -11,8 +11,9 @@ Conteúdo novo no Firestore (projeto, post, ferramenta) vira página própria + 
 | `/posts/<slug>.html` | `articles` com `selected: true` | **novo** – uma URL por post, `BlogPosting` + breadcrumb, comentários e reações |
 | `/posts.html` | `articles` | **novo** – arquivo de todas as novidades (linkado no rodapé) |
 | `/ferramentas/<slug>.html` | `tools` com link externo | **novo** – `SoftwareApplication`; ferramentas que já têm página própria no site (ex.: `raiden_patcher.html`) são puladas para não competir com ela |
+| `/en/*.html` | `projects`, `tools`, páginas-chave | **novo** – landing/hub pages nativas em inglês (`lang="en"`) com `hreflang` recíproco (`pt-BR`, `en`, `x-default`), Schema.org em inglês e links com `?lang=en` para o tradutor automático |
 | `/feed.xml` | `articles` | **novo** – RSS dos 30 posts mais recentes |
-| `/sitemap.xml` | tudo acima | `lastmod` real (data do último commit / `_updateTime`) |
+| `/sitemap.xml` | tudo acima | `lastmod` real (data do último commit / `_updateTime`) + `xhtml:link` multilíngue |
 | `/robots.txt` | — | bloqueia fragmentos (`navbar.html`, `footer.html`, `project_view.html`) |
 | `/404.html` | — | `noindex`, links para as seções |
 

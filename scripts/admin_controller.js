@@ -6,6 +6,7 @@ import { saveLocalEmailJSConfig, clearLocalEmailJSConfig } from "./emailjs-manag
 import { parseArticleTags, sanitizeString } from "./utils.js";
 import { openArticleStudio, upgradeTextarea, upgradeAllTopicTextareas, getTopicRawContent, isLegacyFormat, normalizeToStrictHtml } from "./rich_editor.js?v=2.1";
 import { getGeminiApiKey, saveGeminiApiKey, generateVideoPostWithAI, generateLibraryGameWithAI, generateProjectContentWithAI, generateToolContentWithAI, runUniversalAdminAssistant } from "./ai_assistant.js";
+import { DEFAULT_POLL_CONFIG, extractSafeEmbedUrl } from "./poll_widget.js";
 
 // Inject Emoji CSS
 if (!document.getElementById('emoji-picker-css')) {
@@ -3049,6 +3050,10 @@ window.switchSection = (id, btn) => {
         activeCommentsListener();
         activeCommentsListener = null;
     }
+    if (activePollResultsListener) {
+        activePollResultsListener();
+        activePollResultsListener = null;
+    }
 
     if (id === 'projects') loadProjects();
     if (id === 'articles') loadArticles();
@@ -3058,6 +3063,7 @@ window.switchSection = (id, btn) => {
         loadTools();
         loadNavbarToolsAdmin();
     }
+    if (id === 'polls') loadPollsAdmin();
     if (id === 'comments') loadCommentsAdmin();
 };
 
@@ -4281,5 +4287,366 @@ window.triggerArticleShareWorkflow = async (articleId) => {
         }
     } catch (e) {
         showNotification('❌ Erro de rede: ' + e.message, 'error');
+    }
+};
+
+// ══════════════════════════════════════════════════
+// POLLS ("ENQUETES") ADMIN MANAGEMENT
+// ══════════════════════════════════════════════════
+let activePollResultsListener = null;
+let currentPollMode = 'embed';
+let currentCustomPollId = DEFAULT_POLL_CONFIG.customPoll.id;
+
+function escapeAdminHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+window.updatePollEnabledBadge = () => {
+    const chk = document.getElementById('poll-enabled');
+    const badge = document.getElementById('poll-status-badge');
+    if (!chk || !badge) return;
+    if (chk.checked) {
+        badge.textContent = 'ATIVO';
+        badge.style.background = 'rgba(16,185,129,0.18)';
+        badge.style.color = '#34d399';
+        badge.style.borderColor = 'rgba(16,185,129,0.4)';
+    } else {
+        badge.textContent = 'DESATIVADO';
+        badge.style.background = 'rgba(239,68,68,0.16)';
+        badge.style.color = '#f87171';
+        badge.style.borderColor = 'rgba(239,68,68,0.4)';
+    }
+};
+
+window.setPollModeUI = (mode) => {
+    currentPollMode = mode === 'custom' ? 'custom' : 'embed';
+    const embedBtn = document.getElementById('poll-mode-btn-embed');
+    const customBtn = document.getElementById('poll-mode-btn-custom');
+    const embedPanel = document.getElementById('poll-mode-embed-panel');
+    const customPanel = document.getElementById('poll-mode-custom-panel');
+
+    if (embedBtn && customBtn) {
+        const isEmbed = currentPollMode === 'embed';
+        embedBtn.style.border = isEmbed ? '2px solid #3b82f6' : '1px solid rgba(255,255,255,0.12)';
+        embedBtn.style.background = isEmbed ? 'rgba(59,130,246,0.14)' : 'rgba(255,255,255,0.03)';
+        customBtn.style.border = !isEmbed ? '2px solid #10b981' : '1px solid rgba(255,255,255,0.12)';
+        customBtn.style.background = !isEmbed ? 'rgba(16,185,129,0.14)' : 'rgba(255,255,255,0.03)';
+    }
+
+    if (embedPanel) embedPanel.style.display = currentPollMode === 'embed' ? 'block' : 'none';
+    if (customPanel) customPanel.style.display = currentPollMode === 'custom' ? 'block' : 'none';
+
+    if (currentPollMode === 'embed') {
+        updatePollEmbedPreview();
+    } else {
+        subscribeAdminPollResults(currentCustomPollId);
+    }
+};
+
+window.updatePollEmbedPreview = () => {
+    const urlInput = document.getElementById('poll-embed-url');
+    const heightInput = document.getElementById('poll-embed-height');
+    const preview = document.getElementById('poll-embed-preview');
+    if (!urlInput || !preview) return;
+
+    const safeUrl = extractSafeEmbedUrl(urlInput.value);
+    const height = Math.min(1200, Math.max(180, parseInt(heightInput?.value, 10) || 350));
+
+    if (!safeUrl) {
+        preview.innerHTML = `<p style="text-align: center; color: rgba(255,255,255,0.4); margin: 2rem 0;">Informe uma URL HTTP/HTTPS válida (ou código &lt;iframe&gt;) para visualizar a prévia.</p>`;
+        return;
+    }
+
+    preview.innerHTML = `<iframe src="${escapeAdminHtml(safeUrl)}" width="100%" height="${height}px" style="border:none;border-radius:10px;display:block;background:rgba(0,0,0,0.3);" allowfullscreen></iframe>`;
+};
+
+function readPollOptionsFromUI() {
+    const list = document.getElementById('poll-options-list');
+    if (!list) return [];
+    return Array.from(list.querySelectorAll('.poll-opt-row')).map((row, idx) => ({
+        id: row.getAttribute('data-opt-id') || `opt_${idx + 1}`,
+        emoji: row.querySelector('.poll-opt-emoji')?.value.trim() || '',
+        label: row.querySelector('.poll-opt-label')?.value.trim() || ''
+    }));
+}
+
+function renderPollOptionsAdmin(options) {
+    const list = document.getElementById('poll-options-list');
+    if (!list) return;
+    list.innerHTML = '';
+    const items = Array.isArray(options) && options.length >= 2
+        ? options
+        : DEFAULT_POLL_CONFIG.customPoll.options;
+    items.forEach(opt => window.addPollOptionRow(opt));
+}
+
+window.addPollOptionRow = (opt = null) => {
+    const list = document.getElementById('poll-options-list');
+    if (!list) return;
+
+    const currentRows = list.querySelectorAll('.poll-opt-row');
+    if (currentRows.length >= 10) {
+        showNotification('⚠️ Máximo de 10 opções por enquete.', 'info');
+        return;
+    }
+
+    const optId = (opt && opt.id) ? opt.id : `opt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const emoji = (opt && typeof opt.emoji === 'string') ? opt.emoji : '🔹';
+    const label = (opt && typeof opt.label === 'string') ? opt.label : '';
+
+    const row = document.createElement('div');
+    row.className = 'poll-opt-row';
+    row.setAttribute('data-opt-id', optId);
+    row.style.cssText = 'display:flex;gap:0.5rem;align-items:center;';
+    row.innerHTML = `
+        <input type="text" class="poll-opt-emoji" value="${escapeAdminHtml(emoji)}" placeholder="🎮" maxlength="8" style="width:54px;text-align:center;padding:0.55rem;" title="Emoji (opcional)">
+        <input type="text" class="poll-opt-label" value="${escapeAdminHtml(label)}" placeholder="Texto da opção..." style="flex:1;padding:0.55rem;">
+        <button type="button" onclick="removePollOptionRow(this)" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#f87171;border-radius:6px;padding:0.5rem 0.7rem;cursor:pointer;" title="Remover opção">✕</button>
+    `;
+
+    row.querySelector('.poll-opt-label').addEventListener('input', () => {
+        if (window._lastAdminPollCounts !== undefined) {
+            renderAdminPollResultsPanel(window._lastAdminPollCounts);
+        }
+    });
+
+    list.appendChild(row);
+};
+
+window.removePollOptionRow = (btn) => {
+    const list = document.getElementById('poll-options-list');
+    if (!list) return;
+    if (list.querySelectorAll('.poll-opt-row').length <= 2) {
+        showNotification('⚠️ A enquete precisa ter pelo menos 2 opções.', 'info');
+        return;
+    }
+    const row = btn.closest('.poll-opt-row');
+    if (row) row.remove();
+};
+
+function renderAdminPollResultsPanel(counts = {}) {
+    window._lastAdminPollCounts = counts;
+    const container = document.getElementById('poll-admin-results');
+    if (!container) return;
+
+    const options = readPollOptionsFromUI().filter(o => o.label);
+    if (options.length === 0) {
+        container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.45);margin:1.5rem 0;">Adicione opções à enquete para acompanhar os votos.</p>';
+        return;
+    }
+
+    let total = 0;
+    options.forEach(o => { total += Math.max(0, Number(counts[o.id]) || 0); });
+
+    const barsHtml = options.map(o => {
+        const c = Math.max(0, Number(counts[o.id]) || 0);
+        const pct = total > 0 ? Math.round((c / total) * 100) : 0;
+        return `
+            <div style="margin-bottom:0.85rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;margin-bottom:0.3rem;gap:0.5rem;">
+                    <span style="font-weight:600;color:#f3f4f6;">${escapeAdminHtml(o.emoji)} ${escapeAdminHtml(o.label)}</span>
+                    <span style="color:#93c5fd;font-weight:700;white-space:nowrap;">${c} ${c === 1 ? 'voto' : 'votos'} (${pct}%)</span>
+                </div>
+                <div style="height:10px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden;">
+                    <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#3b82f6,#10b981);transition:width 0.35s ease;"></div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    container.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0.75rem;margin-bottom:1rem;border-bottom:1px solid rgba(255,255,255,0.08);">
+            <span style="font-size:0.8rem;color:rgba(255,255,255,0.6);">Total de votos computados</span>
+            <strong style="font-size:1rem;color:#34d399;">${total}</strong>
+        </div>
+        ${barsHtml}
+    `;
+}
+
+function subscribeAdminPollResults(pollId) {
+    if (activePollResultsListener) {
+        activePollResultsListener();
+        activePollResultsListener = null;
+    }
+    const container = document.getElementById('poll-admin-results');
+    if (!pollId || !container) return;
+
+    activePollResultsListener = onSnapshot(
+        doc(db, "reactions", `poll_${pollId}`),
+        (snap) => {
+            const counts = snap.exists() ? (snap.data() || {}) : {};
+            renderAdminPollResultsPanel(counts);
+        },
+        (err) => {
+            console.warn('[Admin Poll] Erro ao ler resultados:', err);
+            container.innerHTML = '<p style="color:#f87171;font-size:0.85rem;">Erro ao carregar resultados do Firebase.</p>';
+        }
+    );
+}
+
+window.loadPollsAdmin = async () => {
+    const idDisplay = document.getElementById('poll-custom-id-display');
+    let cfg = DEFAULT_POLL_CONFIG;
+
+    try {
+        const siteConfigRef = doc(db, "articles", "site_config_main");
+        const snap = await getDoc(siteConfigRef);
+        if (snap.exists() && snap.data().poll_config) {
+            const saved = snap.data().poll_config;
+            cfg = {
+                ...DEFAULT_POLL_CONFIG,
+                ...saved,
+                customPoll: {
+                    ...DEFAULT_POLL_CONFIG.customPoll,
+                    ...(saved.customPoll || {})
+                }
+            };
+        }
+    } catch (e) {
+        console.warn('[Admin Poll] Erro ao buscar poll_config:', e);
+    }
+
+    const enabledEl = document.getElementById('poll-enabled');
+    const titleEl = document.getElementById('poll-section-title');
+    const embedUrlEl = document.getElementById('poll-embed-url');
+    const embedHeightEl = document.getElementById('poll-embed-height');
+    const questionEl = document.getElementById('poll-custom-question');
+    const descEl = document.getElementById('poll-custom-description');
+    const allowChangeEl = document.getElementById('poll-allow-change');
+    const showBeforeEl = document.getElementById('poll-show-before');
+    const closedEl = document.getElementById('poll-closed');
+
+    if (enabledEl) enabledEl.checked = cfg.enabled !== false;
+    if (titleEl) titleEl.value = cfg.sectionTitle || 'Enquetes';
+    if (embedUrlEl) embedUrlEl.value = cfg.embedUrl || '';
+    if (embedHeightEl) embedHeightEl.value = cfg.embedHeight || 350;
+
+    currentCustomPollId = cfg.customPoll?.id || DEFAULT_POLL_CONFIG.customPoll.id;
+    if (idDisplay) idDisplay.textContent = currentCustomPollId;
+    if (questionEl) questionEl.value = cfg.customPoll?.question || '';
+    if (descEl) descEl.value = cfg.customPoll?.description || '';
+    if (allowChangeEl) allowChangeEl.checked = cfg.customPoll?.allowVoteChange !== false;
+    if (showBeforeEl) showBeforeEl.checked = cfg.customPoll?.showResultsBeforeVote !== false;
+    if (closedEl) closedEl.checked = cfg.customPoll?.closed === true;
+
+    renderPollOptionsAdmin(cfg.customPoll?.options);
+    updatePollEnabledBadge();
+    setPollModeUI(cfg.mode === 'custom' ? 'custom' : 'embed');
+};
+
+window.startNewCustomPoll = () => {
+    if (!confirm('Criar uma nova enquete com novo ID zera a ligação com os votos antigos (permitindo que todos votem novamente). Deseja continuar?')) {
+        return;
+    }
+    currentCustomPollId = `poll_${Date.now()}`;
+    const idDisplay = document.getElementById('poll-custom-id-display');
+    if (idDisplay) idDisplay.textContent = currentCustomPollId;
+    const closedEl = document.getElementById('poll-closed');
+    if (closedEl) closedEl.checked = false;
+    subscribeAdminPollResults(currentCustomPollId);
+    showNotification('🆕 Novo ID criado! Edite a pergunta/opções e clique em "Salvar Enquete no Firebase".', 'info');
+};
+
+window.resetCurrentPollVotes = async () => {
+    if (!confirm(`Tem certeza que deseja zerar todos os votos da enquete "${currentCustomPollId}"? Esta ação não pode ser desfeita.`)) {
+        return;
+    }
+    try {
+        const pollDocId = `poll_${currentCustomPollId}`;
+        const usersSnap = await getDocs(collection(db, "reactions", pollDocId, "users"));
+        if (!usersSnap.empty) {
+            const docs = usersSnap.docs;
+            for (let i = 0; i < docs.length; i += 450) {
+                const batch = writeBatch(db);
+                docs.slice(i, i + 450).forEach(d => batch.delete(d.ref));
+                await batch.commit();
+            }
+        }
+        await setDoc(doc(db, "reactions", pollDocId), {});
+        showNotification('✅ Todos os votos desta enquete foram zerados!', 'success');
+    } catch (e) {
+        console.error('[Admin Poll] Erro ao zerar votos:', e);
+        showNotification('❌ Erro ao zerar votos: ' + e.message, 'error');
+    }
+};
+
+window.savePollConfigAdmin = async () => {
+    const saveBtn = document.getElementById('btn-save-poll-config');
+    const enabled = !!document.getElementById('poll-enabled')?.checked;
+    const sectionTitle = document.getElementById('poll-section-title')?.value.trim() || 'Enquetes';
+    const rawEmbedUrl = document.getElementById('poll-embed-url')?.value.trim() || '';
+    const safeEmbedUrl = extractSafeEmbedUrl(rawEmbedUrl);
+    const embedHeight = Math.min(1200, Math.max(180, parseInt(document.getElementById('poll-embed-height')?.value, 10) || 350));
+
+    const question = document.getElementById('poll-custom-question')?.value.trim() || '';
+    const description = document.getElementById('poll-custom-description')?.value.trim() || '';
+    const allowVoteChange = !!document.getElementById('poll-allow-change')?.checked;
+    const showResultsBeforeVote = !!document.getElementById('poll-show-before')?.checked;
+    const closed = !!document.getElementById('poll-closed')?.checked;
+    const options = readPollOptionsFromUI().filter(o => o.label !== '');
+
+    if (enabled && currentPollMode === 'embed' && !safeEmbedUrl) {
+        showNotification('⚠️ Informe uma URL HTTP/HTTPS válida para o embed antes de salvar.', 'error');
+        return;
+    }
+    if (enabled && currentPollMode === 'custom') {
+        if (!question) {
+            showNotification('⚠️ Preencha a pergunta da enquete personalizada.', 'error');
+            return;
+        }
+        if (options.length < 2) {
+            showNotification('⚠️ Adicione pelo menos 2 opções com texto válido.', 'error');
+            return;
+        }
+    }
+
+    const pollConfig = {
+        enabled,
+        sectionTitle,
+        mode: currentPollMode,
+        embedUrl: safeEmbedUrl || rawEmbedUrl,
+        embedHeight,
+        customPoll: {
+            id: currentCustomPollId,
+            question,
+            description,
+            allowVoteChange,
+            showResultsBeforeVote,
+            closed,
+            options
+        },
+        updatedAt: new Date().toISOString()
+    };
+
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.dataset.origText = saveBtn.innerHTML;
+        saveBtn.innerHTML = '⏳ Salvando no Firebase...';
+    }
+
+    try {
+        const siteConfigRef = doc(db, "articles", "site_config_main");
+        await setDoc(siteConfigRef, {
+            poll_config: pollConfig,
+            selected: false,
+            updatedAt: new Date().toISOString()
+        }, { merge: true });
+
+        localStorage.setItem('bitmundo_poll_config', JSON.stringify(pollConfig));
+        showNotification('✅ Configuração de Enquetes salva no Firebase!', 'success');
+    } catch (e) {
+        console.error('[Admin Poll] Erro ao salvar:', e);
+        showNotification('❌ Erro ao salvar enquete no Firebase: ' + e.message, 'error');
+    } finally {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            if (saveBtn.dataset.origText) saveBtn.innerHTML = saveBtn.dataset.origText;
+        }
     }
 };

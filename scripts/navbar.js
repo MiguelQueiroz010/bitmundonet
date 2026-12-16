@@ -301,6 +301,9 @@ window.initNavbarTools = function() {
 
     renderNavbarFlowMenu(initialTools);
     syncNavbarToolsFromFirestore();
+    if (window.BitMundoTranslator && typeof window.BitMundoTranslator.initUI === 'function') {
+      window.BitMundoTranslator.initUI();
+    }
     return true;
   };
 
@@ -342,6 +345,19 @@ try {
   }
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  }
+} catch(e) {}
+
+// Load Unified Multi-Language Translator globally on public pages
+try {
+  const curPath = (window.location.pathname || '').toLowerCase();
+  if (!curPath.includes('admin_login') && !curPath.includes('admin_dashboard')) {
+    if (!document.querySelector('script[src*="translator.js"]')) {
+      const trScript = document.createElement('script');
+      trScript.src = '/scripts/translator.js';
+      trScript.defer = true;
+      (document.head || document.documentElement).appendChild(trScript);
+    }
   }
 } catch(e) {}
 

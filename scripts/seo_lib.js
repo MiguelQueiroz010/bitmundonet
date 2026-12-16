@@ -203,7 +203,7 @@ const SKIP_ROOT_PAGES = new Set([
     'admin_dashboard.html', 'admin_login.html', 'navbar.html', 'footer.html',
     'tool_view.html', 'project_view.html'
 ]);
-const PAGE_DIRS = ['projetos', 'projects', 'posts', 'ferramentas', path.join('tools', 'Fully')];
+const PAGE_DIRS = ['projetos', 'projects', 'posts', 'ferramentas', 'en', path.join('tools', 'Fully')];
 
 function walkHtml(dirAbs, out) {
     if (!fs.existsSync(dirAbs)) return;

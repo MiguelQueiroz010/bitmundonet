@@ -1,6 +1,7 @@
 import { dbPromise } from './db-context.js';
 import { collection, query, where, getDocs, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-firestore.js";
 import { parseArticleTags, renderTopics, articlePath } from "./utils.js";
+import { initPollSection } from "./poll_widget.js";
 
 window.onload = loadpb;
 
@@ -422,6 +423,7 @@ export function initIndexPage() {
   loadArticlesFromFirestore();
   loadRecentGallery();
   loadSiteConfig();
+  initPollSection();
 }
 window.initIndexPage = initIndexPage;
 

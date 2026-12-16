@@ -476,6 +476,7 @@
         <button class="nav-btn" onclick="switchSection('articles', this); toggleSidebar()">Postagens (DB)</button>
         <button class="nav-btn" onclick="switchSection('library', this); toggleSidebar()">Biblioteca (DB)</button>
         <button class="nav-btn" onclick="switchSection('tools', this); toggleSidebar()">Ferramentas (DB)</button>
+        <button class="nav-btn" onclick="switchSection('polls', this); toggleSidebar()">📊 Enquetes</button>
         <button class="nav-btn" onclick="switchSection('comments', this); toggleSidebar()">Comentários</button>
         <div style="margin-top: auto;">
             <a href="/index.html" style="display: block; margin-bottom: 1rem;">
@@ -851,6 +852,140 @@
                     <button type="button" class="save-btn" id="btn-run-ai-assistant" style="background: #10b981; color: #000;" onclick="runAdminAiAssistant()">✨ Perguntar / Gerar</button>
                 </div>
                 <div id="ai-assistant-output" style="display: none; background: rgba(0,0,0,0.45); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 1.25rem; white-space: pre-wrap; font-size: 0.88rem; line-height: 1.65; max-height: 420px; overflow-y: auto;"></div>
+            </div>
+        </section>
+
+        <!-- Polls ("Enquetes") Management Section -->
+        <section id="polls" class="dash-section">
+            <!-- Card 1: General Controls -->
+            <div class="card" style="border-color: rgba(59, 130, 246, 0.35);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <h3 style="margin: 0; color: #60a5fa;">📊 Gerenciar Enquetes da Página Inicial</h3>
+                        <p style="font-size: 0.82rem; color: rgba(255,255,255,0.6); margin: 0.35rem 0 0;">
+                            Ative ou desative a seção de enquetes em tempo real, troque o link embed ou crie uma enquete nativa conectada ao Firebase.
+                        </p>
+                    </div>
+                    <button type="button" id="btn-save-poll-config" class="save-btn" style="background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff;" onclick="savePollConfigAdmin()">
+                        💾 Salvar Enquete no Firebase
+                    </button>
+                </div>
+
+                <div class="responsive-grid" style="align-items: start;">
+                    <!-- Enable Switch Card -->
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem;">
+                        <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; margin: 0; flex: 1;">
+                            <input type="checkbox" id="poll-enabled" onchange="updatePollEnabledBadge()" style="width: 20px; height: 20px; accent-color: #10b981;" checked>
+                            <div>
+                                <div style="font-weight: 700; font-size: 0.92rem; color: #f3f4f6;">Exibir Enquetes no Site</div>
+                                <div style="font-size: 0.75rem; color: rgba(255,255,255,0.5);">Quando desativado, a seção fica oculta na página inicial.</div>
+                            </div>
+                        </label>
+                        <span id="poll-status-badge" style="padding: 4px 10px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4);">ATIVO</span>
+                    </div>
+
+                    <!-- Section Title -->
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Título da Seção no Site</label>
+                        <input type="text" id="poll-section-title" placeholder="Ex: Enquetes" value="Enquetes">
+                    </div>
+                </div>
+
+                <!-- Mode Selector -->
+                <div style="margin-top: 1.5rem;">
+                    <label style="display: block; font-size: 0.85rem; color: rgba(255,255,255,0.75); margin-bottom: 0.65rem; font-weight: 600;">Modo da Enquete</label>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
+                        <button type="button" id="poll-mode-btn-embed" onclick="setPollModeUI('embed')" style="text-align: left; padding: 1rem; border-radius: 10px; border: 2px solid #3b82f6; background: rgba(59,130,246,0.14); color: #fff; cursor: pointer; transition: all 0.2s;">
+                            <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 0.25rem;">🔗 Link Externo / Embed</div>
+                            <div style="font-size: 0.78rem; color: rgba(255,255,255,0.65);">Use widgets como LivePix, StrawPoll, Google Forms ou qualquer URL embed.</div>
+                        </button>
+                        <button type="button" id="poll-mode-btn-custom" onclick="setPollModeUI('custom')" style="text-align: left; padding: 1rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); color: #fff; cursor: pointer; transition: all 0.2s;">
+                            <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 0.25rem;">🗳️ Enquete Personalizada (Firebase)</div>
+                            <div style="font-size: 0.78rem; color: rgba(255,255,255,0.65);">Crie pergunta e opções direto aqui, com 1 voto por conta Google e placar ao vivo.</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Embed Configuration -->
+            <div id="poll-mode-embed-panel" class="card">
+                <h3 style="margin-top: 0; color: var(--admin-primary);">🔗 Configuração de Link / Embed</h3>
+                <div class="responsive-grid">
+                    <div class="form-group">
+                        <label>URL do Widget ou Código &lt;iframe&gt;</label>
+                        <input type="text" id="poll-embed-url" oninput="updatePollEmbedPreview()" placeholder="https://widget.livepix.gg/embed/...">
+                        <small style="color: rgba(255,255,255,0.45); font-size: 0.72rem;">Aceita URL direta (https://...) ou o código &lt;iframe&gt; inteiro (o link <code>src</code> é extraído automaticamente).</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Altura do Iframe (px)</label>
+                        <input type="number" id="poll-embed-height" min="180" max="1200" value="350" oninput="updatePollEmbedPreview()">
+                    </div>
+                </div>
+                <div style="margin-top: 1rem;">
+                    <label style="display: block; font-size: 0.8rem; color: rgba(255,255,255,0.6); margin-bottom: 0.5rem;">👁️ Prévia do Embed</label>
+                    <div id="poll-embed-preview" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 0.75rem; min-height: 120px;">
+                        <p style="text-align: center; color: rgba(255,255,255,0.4); margin: 2rem 0;">Informe uma URL válida para visualizar a prévia.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Custom Poll Builder & Live Results -->
+            <div id="poll-mode-custom-panel" class="card" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <h3 style="margin: 0; color: #34d399;">🗳️ Construtor de Enquete Personalizada</h3>
+                        <span style="font-size: 0.76rem; color: rgba(255,255,255,0.55);">ID atual: <code id="poll-custom-id-display" style="color: #93c5fd;">poll_default</code></span>
+                    </div>
+                    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+                        <button type="button" class="save-btn" style="background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35); padding: 0.45rem 0.9rem; font-size: 0.8rem;" onclick="startNewCustomPoll()">🆕 Nova Enquete (Novo ID)</button>
+                        <button type="button" class="save-btn" style="background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.35); padding: 0.45rem 0.9rem; font-size: 0.8rem;" onclick="resetCurrentPollVotes()">🗑️ Zerar Votos</button>
+                    </div>
+                </div>
+
+                <div class="responsive-grid" style="gap: 2rem; align-items: start;">
+                    <!-- Builder Column -->
+                    <div>
+                        <div class="form-group">
+                            <label>Pergunta da Enquete</label>
+                            <input type="text" id="poll-custom-question" placeholder="Ex: Qual jogo de PS2 devemos traduzir a seguir?">
+                        </div>
+                        <div class="form-group">
+                            <label>Descrição / Subtítulo (opcional)</label>
+                            <textarea id="poll-custom-description" style="height: 70px;" placeholder="Ex: Votação válida até domingo!"></textarea>
+                        </div>
+
+                        <div style="margin-bottom: 1.25rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+                                <label style="font-size: 0.85rem; color: rgba(255,255,255,0.8); font-weight: 600;">Opções de Voto</label>
+                                <button type="button" class="save-btn" style="background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.35); padding: 0.35rem 0.75rem; font-size: 0.78rem;" onclick="addPollOptionRow()">+ Adicionar Opção</button>
+                            </div>
+                            <div id="poll-options-list" style="display: flex; flex-direction: column; gap: 0.55rem;"></div>
+                        </div>
+
+                        <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 0.9rem; display: flex; flex-direction: column; gap: 0.65rem;">
+                            <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; margin: 0;">
+                                <input type="checkbox" id="poll-allow-change" style="width: 18px; height: 18px;" checked>
+                                <span style="font-size: 0.85rem;">Permitir que o visitante troque de voto</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; margin: 0;">
+                                <input type="checkbox" id="poll-show-before" style="width: 18px; height: 18px;" checked>
+                                <span style="font-size: 0.85rem;">Mostrar resultados/porcentagens antes de votar</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; margin: 0;">
+                                <input type="checkbox" id="poll-closed" style="width: 18px; height: 18px;">
+                                <span style="font-size: 0.85rem;">Encerrar votação (exibir apenas resultados finais)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Live Results Column -->
+                    <div>
+                        <h4 style="color: #60a5fa; margin-top: 0; margin-bottom: 0.75rem;">📈 Resultados em Tempo Real (Firebase)</h4>
+                        <div id="poll-admin-results" style="background: rgba(0,0,0,0.38); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 1.2rem; min-height: 240px;">
+                            <p style="text-align: center; color: rgba(255,255,255,0.4); margin: 2rem 0;">Carregando resultados...</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
     </main>

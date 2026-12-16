@@ -1,47 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://bitraiden.org/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/" />
   </url>
   <url>
     <loc>https://bitraiden.org/projetos.html</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/projetos.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/projects.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/projects.html" />
   </url>
   <url>
     <loc>https://bitraiden.org/raiden_patcher.html</loc>
-    <lastmod>2026-11-20</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/raiden_patcher.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/raiden-patcher.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/raiden-patcher.html" />
   </url>
   <url>
     <loc>https://bitraiden.org/hog_extractor.html</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/hog_extractor.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/hog-extractor.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/hog-extractor.html" />
   </url>
   <url>
     <loc>https://bitraiden.org/tools/Fully/AFS_STATION.html</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/tools/Fully/AFS_STATION.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/afs-audio-station.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/afs-audio-station.html" />
   </url>
   <url>
     <loc>https://bitraiden.org/tools/Fully/TTxT-standalone.html</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/tools/Fully/TTxT-standalone.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/ttxt-script-editor.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/ttxt-script-editor.html" />
   </url>
   <url>
     <loc>https://bitraiden.org/tools.html</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/tools.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/tools.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/tools.html" />
   </url>
   <url>
     <loc>https://bitraiden.org/library.html</loc>
@@ -51,19 +73,22 @@
   </url>
   <url>
     <loc>https://bitraiden.org/about.html</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/about.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/about.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/about.html" />
   </url>
   <url>
     <loc>https://bitraiden.org/termos.html</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
     <loc>https://bitraiden.org/privacidade.html</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
@@ -416,5 +441,77 @@
     <lastmod>2026-02-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://bitraiden.org/en/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/" />
+  </url>
+  <url>
+    <loc>https://bitraiden.org/en/tools.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/tools.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/tools.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/tools.html" />
+  </url>
+  <url>
+    <loc>https://bitraiden.org/en/raiden-patcher.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/raiden_patcher.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/raiden-patcher.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/raiden-patcher.html" />
+  </url>
+  <url>
+    <loc>https://bitraiden.org/en/hog-extractor.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/hog_extractor.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/hog-extractor.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/hog-extractor.html" />
+  </url>
+  <url>
+    <loc>https://bitraiden.org/en/afs-audio-station.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/tools/Fully/AFS_STATION.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/afs-audio-station.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/afs-audio-station.html" />
+  </url>
+  <url>
+    <loc>https://bitraiden.org/en/ttxt-script-editor.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/tools/Fully/TTxT-standalone.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/ttxt-script-editor.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/ttxt-script-editor.html" />
+  </url>
+  <url>
+    <loc>https://bitraiden.org/en/projects.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/projetos.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/projects.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/projects.html" />
+  </url>
+  <url>
+    <loc>https://bitraiden.org/en/about.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bitraiden.org/about.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://bitraiden.org/en/about.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bitraiden.org/en/about.html" />
   </url>
 </urlset>

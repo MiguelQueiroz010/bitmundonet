@@ -1,7 +1,7 @@
 /**
  * BitMundo Service Worker - Motor de Cache Offline Total para Ferramentas
  */
-const CACHE_NAME = 'bitmundo-tools-offline-v9';
+const CACHE_NAME = 'bitmundo-tools-offline-v12';
 
 // Recursos críticos da casca e ferramentas para pré-carregamento imediato
 const CORE_ASSETS = [
@@ -15,6 +15,8 @@ const CORE_ASSETS = [
   '/css/style.css',
   '/scripts/tool_back_button.js',
   '/scripts/navbar.js',
+  '/scripts/translator.js',
+  '/scripts/poll_widget.js',
   '/scripts/raiden_patcher.js',
   '/scripts/md5_worker.js',
   '/scripts/IUP/crypto_stuff.js',
@@ -90,11 +92,17 @@ self.addEventListener('fetch', (event) => {
   // Ignorar requests que não sejam http/https (ex: chrome-extension://)
   if (!url.protocol.startsWith('http')) return;
 
-  // Não interceptar Firebase Firestore ou Auth
+  // Não interceptar Firebase Firestore, Auth, Google Translate ou GeoIP
   if (
     url.hostname.includes('firestore.googleapis.com') ||
     url.hostname.includes('identitytoolkit.googleapis.com') ||
-    url.hostname.includes('firebaseio.com')
+    url.hostname.includes('firebaseio.com') ||
+    url.hostname.includes('translate.google.com') ||
+    url.hostname.includes('translate.googleapis.com') ||
+    url.hostname.includes('translate-pa.googleapis.com') ||
+    url.hostname.includes('gstatic.com') ||
+    url.hostname.includes('api.country.is') ||
+    url.hostname.includes('get.geojs.io')
   ) {
     return;
   }

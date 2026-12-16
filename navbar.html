@@ -490,6 +490,21 @@
     .nav-bar-strip { 
         padding: 0 1rem;
     }
+    .nav-right-controls {
+        gap: 0.65rem !important;
+    }
+}
+@media (min-width: 769px) and (max-width: 1120px) {
+    .nav-bar-strip {
+        padding: 0 1rem;
+    }
+    .nav-links, .nav-right-controls {
+        gap: 0.85rem !important;
+    }
+    .nav-item {
+        padding: 0.45rem 0.6rem;
+        font-size: 0.82rem;
+    }
 }
 </style>
 
@@ -505,7 +520,7 @@
     <!-- Navigation Bar -->
     <nav class="nav-bar-strip">
         <!-- Brand / Mobile Logo (Visible on mobile or when scrolled) -->
-        <div class="brand-area" style="display: flex; align-items: center; gap: 10px;">
+        <div class="brand-area notranslate" translate="no" style="display: flex; align-items: center; gap: 10px;">
            <img src="/teste.gif" style="height: 40px; width: auto; cursor: pointer;" alt="Icon" id="admin-icon" title="Clique para acessar o painel admin">
            <div style="font-family: 'Exo 2'; font-weight: bold; font-size: 1.2rem;">
                <span style="color: var(--primary);">Bit.</span>Raiden
@@ -513,7 +528,7 @@
         </div>
 
         <!-- Desktop Links & Auth (Right Aligned) -->
-        <div style="display: flex; align-items: center; gap: 2rem; margin-left: auto;">
+        <div class="nav-right-controls" style="display: flex; align-items: center; gap: 1.25rem; margin-left: auto;">
             <!-- Desktop Links -->
             <div class="nav-links" id="pc_nav" style="display: flex; gap: 2rem; align-items: center;">
                 <a href="/index.html" class="nav-item">
@@ -555,6 +570,27 @@
                 <a href="/about.html" class="nav-item" id="about_box">
                     <img src="/media/info.png" alt="Info"> Saiba Mais
                 </a>
+            </div>
+
+            <!-- Language Switcher (Desktop & Mobile Quick Trigger) -->
+            <div class="bm-lang-switcher notranslate" id="bm-lang-switcher" translate="no">
+                <button type="button" id="bm-lang-trigger" class="bm-lang-btn" aria-haspopup="true" aria-expanded="false" title="Idioma / Language">
+                    <span class="bm-lang-active-flag">🇧🇷</span>
+                    <span class="bm-lang-code">PT</span>
+                    <svg class="nav-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="bm-lang-menu" id="bm-lang-menu" role="menu">
+                    <div class="flow-menu-header">
+                        <span class="flow-header-title">Idioma / Language</span>
+                        <span class="flow-header-badge">Auto</span>
+                    </div>
+                    <input type="text" id="bm-lang-search" class="bm-lang-search" placeholder="Search language..." autocomplete="off" />
+                    <div class="bm-lang-list" id="bm-lang-list"></div>
+                    <div class="bm-lang-footer">
+                        <span>Powered by Google Translate</span>
+                        <a href="/en/" class="bm-lang-en-link" data-no-pjax="true">English Hub &rarr;</a>
+                    </div>
+                </div>
             </div>
 
             <div id="navbar-auth-container"></div>
@@ -610,6 +646,18 @@
             <img src="/media/info.png" style="filter: hue-rotate(45deg);"> Apoiar Projeto
         </a>
 
+        <!-- Mobile Language Accordion -->
+        <div class="mobile-lang-group notranslate" id="bm-mobile-lang-group" translate="no">
+            <div class="nav-item mobile-tools-trigger" id="bm-mobile-lang-trigger">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="bm-lang-active-flag">🇧🇷</span>
+                    <span>Idioma (<span class="bm-lang-code">PT</span>)</span>
+                </div>
+                <span class="mobile-chevron">▼</span>
+            </div>
+            <div class="mobile-lang-sub" id="bm-mobile-lang-list"></div>
+        </div>
+
         <div style="margin-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem;">
              <p style="text-align: center; color: var(--text-muted); font-size: 0.8rem;">
                 Site Bit.Raiden © 2026<br>
@@ -629,5 +677,5 @@
 <script type="text/javascript" src="/scripts/navbar.js"></script>
 <script type="text/javascript" src="/scripts/router.js"></script>
 <!-- Self-boot navbar.js when injected dynamically via w3IncludeHTML/innerHTML -->
-<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E" style="display:none;" onerror="" onload="(function(){ if (typeof window.initNavbarTools === 'function') { window.initNavbarTools(); } else if (!document.querySelector('script[src*=\'navbar.js\']')) { var s = document.createElement('script'); s.src = '/scripts/navbar.js'; document.head.appendChild(s); } })()">
+<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E" style="display:none;" onerror="" onload="(function(){ if (typeof window.initNavbarTools === 'function') { window.initNavbarTools(); } else if (!document.querySelector('script[src*=\'navbar.js\']')) { var s = document.createElement('script'); s.src = '/scripts/navbar.js'; document.head.appendChild(s); } if (window.BitMundoTranslator && typeof window.BitMundoTranslator.initUI === 'function') { window.BitMundoTranslator.initUI(); } })()">
 

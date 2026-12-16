@@ -50,6 +50,8 @@
     // Check anchor attributes and containers (standalone tools must bypass PJAX)
     if (anchor) {
       if (anchor.hasAttribute('data-no-pjax') || anchor.hasAttribute('data-standalone')) return false;
+      // Ignore translator UI and Google Translate elements
+      if (anchor.closest('#bm-lang-switcher, #bm-mobile-lang-group, #bitmundo-tool-lang-wrap, #bm-lang-toast, .skiptranslate')) return false;
       // All tool items in flow menu open directly as full pages
       if (anchor.closest('.flow-menu-list') || anchor.closest('#mobile-tools-flow-items')) return false;
       if (anchor.classList.contains('flow-menu-item') || anchor.classList.contains('mobile-flow-item')) return false;
@@ -58,10 +60,16 @@
     try {
       const url = new URL(urlStr, window.location.origin);
       if (url.origin !== window.location.origin) return false;
+      if (url.searchParams.has('lang')) return false;
+
+      const curPathLower = (window.location.pathname || '/').toLowerCase();
+      const pathLower = url.pathname.toLowerCase();
+      const curIsEn = curPathLower === '/en' || curPathLower.startsWith('/en/');
+      const nextIsEn = pathLower === '/en' || pathLower.startsWith('/en/');
+      if (curIsEn !== nextIsEn) return false;
 
       // Ignore static assets / media / downloads
       const ignoreExts = ['.zip', '.rar', '.7z', '.bin', '.pkg', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.mp3', '.wav', '.pdf', '.xml', '.txt', '.swf'];
-      const pathLower = url.pathname.toLowerCase();
       if (ignoreExts.some(ext => pathLower.endsWith(ext))) return false;
 
       // Standalone tools must load as complete full pages, not PJAX swapped into index.html
@@ -149,6 +157,9 @@
     oldLinks.forEach(oldLink => {
       const href = oldLink.getAttribute('href');
       if (href) {
+        if (href.includes('gstatic.com') || href.includes('googleapis.com') || href.includes('translate')) {
+          return;
+        }
         const existsInNew = newLinks.some(newLink => newLink.getAttribute('href') === href);
         if (!existsInNew) {
           oldLink.remove();
@@ -283,8 +294,12 @@
       // Sync head stylesheets and page styles
       syncHeadStyles(newDoc);
       
-      // Sync body attributes
+      // Sync body attributes while preserving runtime translator/scroll classes
+      const preservedClasses = Array.from(document.body.classList).filter(c =>
+        c === 'nav-scrolled' || c.startsWith('translated-') || c === 'skiptranslate'
+      );
       document.body.className = newDoc.body.className;
+      preservedClasses.forEach(c => document.body.classList.add(c));
       document.body.id = newDoc.body.id;
 
       const newContainer = getContainer(newDoc);
@@ -323,6 +338,9 @@
       setProgress(100);
 
       await triggerPageInit(targetUrl);
+      if (window.BitMundoTranslator && typeof window.BitMundoTranslator.onPjaxSwap === 'function') {
+        window.BitMundoTranslator.onPjaxSwap();
+      }
 
     } catch (err) {
       console.error('AJAX Router fetch error, falling back to location reload:', err);

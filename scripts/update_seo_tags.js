@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { EN_HREFLANG_PAIRS } from './build_en.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -674,6 +675,8 @@ export function updateAllSeoTags() {
             <p>
                 <span class="footer-copyright">&copy; <b>RomHacking do Raiden (Bit.Raiden)</b> 2026. Todos os direitos reservados.</span>
                 <span class="footer-sep">|</span>
+                <a href="/en/" class="footer-link notranslate" translate="no" data-no-pjax="true">English</a>
+                <span class="footer-sep">|</span>
                 <a href="/about.html" class="footer-link">Sobre &amp; Contato</a>
                 <span class="footer-sep">|</span>
                 <a href="/termos.html" class="footer-link">Termos de Uso &amp; Aviso Legal</a>
@@ -716,6 +719,31 @@ export function updateAllSeoTags() {
       if (w3Matches && w3Matches.length > 1) {
         let seen = 0;
         out = out.replace(/\s*<script[^>]*w3data\.js[^>]*><\/script>/gi, m => (++seen === 1 ? m : ''));
+      }
+      return out;
+    });
+  });
+
+  // 12. Inject reciprocal hreflang (pt-BR, en, x-default) & og:locale:alternate on paired PT-BR pages
+  EN_HREFLANG_PAIRS.forEach(pair => {
+    updateFile(pair.ptFile, html => {
+      let out = html
+        .replace(/\s*<link\s+rel=["']alternate["']\s+hreflang=["'](?:pt-BR|en|x-default)["'][^>]*\/?>/gi, '')
+        .replace(/\s*<meta\s+property=["']og:locale:alternate["']\s+content=["']en_US["'][^>]*\/?>/gi, '');
+
+      const ptHref = `${BASE_URL}${pair.pt}`;
+      const enHref = `${BASE_URL}${pair.en}`;
+      const hreflangBlock = [
+        `    <link rel="alternate" hreflang="pt-BR" href="${ptHref}" />`,
+        `    <link rel="alternate" hreflang="en" href="${enHref}" />`,
+        `    <link rel="alternate" hreflang="x-default" href="${enHref}" />`,
+        `    <meta property="og:locale:alternate" content="en_US" />`
+      ].join('\n');
+
+      if (/<link\s+rel=["']canonical["'][^>]*\/?>/i.test(out)) {
+        out = out.replace(/(<link\s+rel=["']canonical["'][^>]*\/?>)/i, `$1\n${hreflangBlock}`);
+      } else if (/<\/head>/i.test(out)) {
+        out = out.replace(/<\/head>/i, `${hreflangBlock}\n</head>`);
       }
       return out;
     });

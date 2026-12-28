@@ -738,17 +738,13 @@
         @media (prefers-reduced-motion: reduce) { #miniBolt { animation: none; } #ringPath { transition: none; } }
         #statusMsg { font-size: 0.7rem; color: #8fb8d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         #isoReadyText { display: none; font-size: 0.72rem; color: #0f8; line-height: 1.4; }
-        #btn-save-iso, #btn-close-anim {
+        #btn-close-anim {
             display: none; grid-column: 1 / -1; margin-top: 0.7rem; padding: 0.55rem 0.8rem; cursor: pointer;
             font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em;
             background: rgba(51,170,255,0.08); border: 1px solid rgba(51,170,255,0.3); border-radius: 8px; color: #8fb8d8;
             opacity: 0; pointer-events: none; transition: opacity 0.3s;
         }
-        #btn-save-iso:not([hidden]) {
-            display: block; opacity: 1; pointer-events: auto; color: #fff;
-            background: #07598c; border-color: #3af; font-size: 0.9rem;
-        }
-        #btn-save-iso:hover, #btn-close-anim:hover { border-color: #3af; color: #3af; }
+        #btn-close-anim:hover { border-color: #3af; color: #3af; }
         #anim-overlay.done #ringPath { stroke: #0f8; }
         #anim-overlay.done #miniBolt { animation: none; }
         #anim-overlay.done #statusMsg { display: none; }
@@ -915,8 +911,11 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
                 <svg class="btn-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
                 </svg>
-                Gerar Disco Patcheado
+                Aplicar patch e escolher onde salvar
             </button>
+
+            <button id="btn-patch-notifications" type="button" class="rp-btn-apply" style="margin-top:0.75rem; font-size:0.8rem;">Ativar notificações do navegador</button>
+            <p class="rp-cr-hint">Você pode continuar em outra aba. O título desta página avisará quando terminar.</p>
 
             <!-- Firebase Counter -->
             <div class="rp-firebase-counter" id="firebase-counter">
@@ -1145,7 +1144,6 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
           <div id="statusTitle"><span id="miniBolt">⚡</span><span id="statusTitleText">APLICANDO PATCH</span></div>
           <div id="statusMsg">Iniciando...</div>
           <div id="isoReadyText">ISO gerada e gravada com sucesso!</div>
-          <button id="btn-save-iso" type="button" hidden>Salvar ISO…</button>
           <button id="btn-close-anim" type="button">✖ Fechar</button>
         </div>
     </div>

@@ -531,23 +531,47 @@ if (chkLegal) chkLegal.addEventListener('change', () => checkReady());
 // APLICAR PATCH
 // ═══════════════════════════════════════════════════════
 
-async function choosePatchedIso(suggestedName) {
-    // O seletor precisa de um clique recente depois da aplicação dos deltas.
-    const save = document.getElementById('btn-save-iso');
-    _el('statusTitleText').textContent = 'PRONTO PARA SALVAR';
-    setStatusText('Escolha onde salvar a ISO.');
-    save.hidden = false;
-    save.focus();
-    try {
-        await new Promise(resolve => save.addEventListener('click', resolve, { once: true }));
-        save.hidden = true;
-        return await window.showSaveFilePicker({
-            suggestedName,
-            types: [{ description: 'ISO File', accept: { 'application/octet-stream': ['.iso'] } }]
-        });
-    } finally {
-        save.hidden = true;
-        _el('statusTitleText').textContent = 'GERANDO ISO';
+const initialTitle = document.title;
+let pendingTitle = false;
+const notifyButton = document.getElementById('btn-patch-notifications');
+
+function updateNotificationButton() {
+    if (!('Notification' in window) || !notifyButton) {
+        if (notifyButton) notifyButton.hidden = true;
+        return;
+    }
+    notifyButton.textContent = Notification.permission === 'granted'
+        ? 'Notificações do navegador ativadas'
+        : Notification.permission === 'denied'
+            ? 'Notificações bloqueadas no navegador'
+            : 'Ativar notificações do navegador';
+    notifyButton.disabled = Notification.permission !== 'default';
+}
+notifyButton?.addEventListener('click', async () => {
+    try { await Notification.requestPermission(); }
+    catch (error) { console.warn('Não foi possível ativar notificações:', error); }
+    updateNotificationButton();
+});
+updateNotificationButton();
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && pendingTitle) {
+        document.title = initialTitle;
+        pendingTitle = false;
+    }
+});
+
+function notifyPatchResult(success, detail = '') {
+    if (!document.hidden) return;
+    const title = success ? 'ISO pronta' : 'Falha ao aplicar patch';
+    const body = success ? 'A ISO foi gerada e salva com sucesso.' : detail || 'Volte ao RaidenPatcher para ver o erro.';
+    pendingTitle = true;
+    document.title = title + ' — ' + initialTitle;
+    if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+            const notice = new Notification(title, { body, icon: '/fav/raiden_patcher-192.png', tag: 'raiden-patch-result' });
+            notice.onclick = () => { window.focus(); notice.close(); };
+        } catch (error) { console.warn('Notificação indisponível:', error); }
     }
 }
 
@@ -571,12 +595,23 @@ btnApplyPatch.addEventListener('click', async () => {
     checkReady();
     let writableStream = null;
     try {
-        if (!(ISO9660.HOOKS_VERSION >= 4) || !document.getElementById('btn-save-iso'))
+        if (!(ISO9660.HOOKS_VERSION >= 4))
             throw new Error('Aplicador desatualizado. Recarregue a página com Ctrl+F5.');
         const suggestedName = patchMeta?.gameName && patchMeta.gameName !== 'N/A'
             ? `${patchMeta.gameName.replace(/[^a-zA-Z0-9_\- ]/g,'_')}_Patched.iso`
             : 'Patched_Raiden.iso';
 
+        const saveHandle = await window.showSaveFilePicker({
+            suggestedName,
+            types: [{ description: 'ISO File', accept: { 'application/octet-stream': ['.iso'] } }]
+        });
+        try {
+            writableStream = await saveHandle.createWritable();
+        } catch (error) {
+            if (error.name === 'NoModificationAllowedError')
+                throw new DOMException('O navegador não conseguiu abrir a ISO de destino para gravação. Feche programas que estejam usando esse arquivo ou escolha outro nome ou pasta.', error.name);
+            throw error;
+        }
         startAnim();
         if (!navigator.storage?.getDirectory)
             throw new Error('Este navegador não oferece armazenamento temporário privado. Abra o aplicador no Chrome ou Edge em HTTPS ou localhost.');
@@ -584,14 +619,11 @@ btnApplyPatch.addEventListener('click', async () => {
 
         let success = false;
         try {
-            await executeStreamingPatch(isoFile, patchFile, async () => {
-                const handle = await choosePatchedIso(suggestedName);
-                writableStream = await handle.createWritable();
-                return writableStream;
-            }, workDirHandle, {
+            await executeStreamingPatch(isoFile, patchFile, async () => writableStream, workDirHandle, {
                 skipCredits: !!(chkSkipCredits && chkSkipCredits.checked),
             });
             success = true;
+            notifyPatchResult(true);
         } finally {
             recordPatchUsage(patchFile.name, success).catch(() => {});
         }
@@ -602,9 +634,13 @@ btnApplyPatch.addEventListener('click', async () => {
         if (writableStream) { try { await writableStream.abort(); } catch (_) { /* já fechado */ } }
         if (e.name !== 'AbortError') {
             console.error("Erro ao aplicar patch:", e);
-            showErrorBanner(e.name === 'QuotaExceededError'
+            const message = e.name === 'QuotaExceededError'
                 ? 'Espaço insuficiente para a ISO ou para os arquivos temporários do navegador.'
-                : (e.message || 'Falha ao aplicar o patch.'));
+                : e.name === 'NoModificationAllowedError' && !e.message?.includes('ISO de destino')
+                    ? 'A gravação foi bloqueada pelo sistema de arquivos. Feche programas usando a ISO e escolha outro nome ou uma pasta local com espaço disponível.'
+                    : (e.message || 'Falha ao aplicar o patch.');
+            showErrorBanner(message);
+            notifyPatchResult(false, message);
         }
     } finally {
         applyingPatch = false;

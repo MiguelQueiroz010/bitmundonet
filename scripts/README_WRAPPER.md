@@ -29,3 +29,11 @@ O stub sobrescrevia `0x100000+` com o ELF do jogo sem desligá-lo; a interrupç�
 Além disso, `entry` ficava em `$v0`, que o syscall `FlushCache` sobrescreve.
 Correção: `stub_run` chama `EndTimer` antes de copiar os segmentos e mantém entry/argv em `$16/$17`.
 O `.elf` versionado foi corrigido direto no `stub_run` (sem PS2SDK disponível); `credits_wrapper.c` tem o mesmo comportamento — um rebuild com `make` gera um binário equivalente.
+
+## Novo: `raiden_guard.elf` (trava MIPS injetada direto no ELF do jogo)
+Em vez de criar um `RAIDEN.ELF` separado e alterar `BOOT2`, `scripts/mips_guard.c` compila um segmento `PT_LOAD` em `0x01D00000` (`make -C scripts guard`) que o `scripts/raiden_mips_guard.js` anexa diretamente dentro do ELF do jogo (`SLUS/SLES/SLPM`):
+- Redireciona `e_entry` (padrão) ou grava um `jal` em um endereço MIPS customizado (`hookAddr`).
+- Verifica até **8 setores/faixas/arquivos** via `sceCdRead` + SHA-256 (`RAIDENSEC1`).
+- Em caso de adulteração, exibe imagem RGBA32 640×448 (`RAIDENMFL1`) ou texto (`RAIDENFAIL`) e trava antes de iniciar o jogo.
+- Se tudo bater, desliga o timer (`EndTimer`), faz `FlushCache(0/2)`, restaura `$a0`/`$a1` e salta direto para `orig_entry` (sem precisar copiar os segmentos do jogo).
+- **Compilação em 1 clique:** execute o workflow `.github/workflows/build-ps2-guard.yml` no GitHub Actions (usa `ps2dev/ps2dev:latest`) para gerar e commitar `scripts/raiden_guard.elf`.

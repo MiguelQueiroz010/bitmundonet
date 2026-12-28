@@ -597,8 +597,8 @@ function makeUdfFid(lba, isDir, isParent, name, targetFeLogicalLba) {
 
 export class ISO9660 {
 
-    /** Versão da API de ganchos (1 = options.beforeBuild em PatchISO). O patcher confere antes de aplicar um patch v2. */
-    static HOOKS_VERSION = 1;
+    /** Versão da API de ganchos (1 = beforeBuild, 2 = prepareTree/onLayoutReady/isoMeta em single-pass). */
+    static HOOKS_VERSION = 4; // v4: abre a saída após o layout e permite finalizar verificações de setor
 
     /**
      * PatchISO: O ponto de entrada principal.
@@ -610,18 +610,12 @@ export class ISO9660 {
             const overlayDir = await workDirHandle.getDirectoryHandle("patch_files");
             const scratchDir = await workDirHandle.getDirectoryHandle("vfs_scratch", { create: true });
 
-            // Em vez de extrair a ISO inteira para o disco (≈4 GB gravados + relidos), os arquivos originais são
-            // fatias da própria ISO; só os que o patch altera viram arquivos reais (em vfs_scratch).
-            // Arquivos que o patch traz em patch_files/ (formato v1) substituem os da ISO, como antes.
-            if (onProgress) onProgress(2, "A ler a estrutura da ISO...");
+            if (onProgress) onProgress(2, "A ler a estrutura da ISO...", 0);
             const patchDir = await ISO9660.MontarPastaVirtual(sourceIsoFile, { overlayDir, scratchDir });
 
-            // Gancho do formato RPT v2: aqui os arquivos ORIGINAIS da ISO do usuário já estão em patchDir,
-            // então operações delta/inject/replace podem transformá-los (com verificação de hash) antes da gravação.
-            // Se lançar erro, nada foi escrito em outputStream ainda.
             if (typeof beforeBuild === 'function') await beforeBuild(patchDir);
 
-            if (onProgress) onProgress(4, "A reconstruir estrutura ISO9660+UDF final...");
+            if (onProgress) onProgress(4, "A reconstruir estrutura ISO9660+UDF final...", 0);
             const success = await ISO9660.BuildISO(patchDir, outputStream, { ...options, sourceIsoFile });
 
             return success;
@@ -633,13 +627,91 @@ export class ISO9660 {
 
     /**
      * Reconstroi a ISO9660 + UDF 1.02 dual filesystem usando o layout exato do IUP PS2.
+     * Otimizado com BufferedWriter (8 MB), cópia double-buffered (16 MB), padding reutilizável (4 MB)
+     * e suporte a single-pass (isoMeta, prepareTree, onLayoutReady).
      */
     static async BuildISO(dirHandle, outputStream, options = {}) {
-        const { onProgress, sourceIsoFile, volumeLabel = "PS2_DISC" } = options;
-        const writer = outputStream.getWriter();
-        const SECTOR_SIZE = 2048;
+        let writer;
+        const openWriter = async () => {
+            const stream = typeof outputStream === 'function' ? await outputStream() : outputStream;
+            writer = stream.getWriter();
+            return writer;
+        };
+        try {
+            return await ISO9660.writeImage(dirHandle, openWriter, options);
+        } catch (err) {
+            if (writer) {
+                try { await writer.abort(err); } catch (_) {}
+            }
+            throw err;
+        } finally {
+            writer?.releaseLock?.();
+        }
+    }
 
-        if (onProgress) onProgress(4, "Escaneando estrutura de diretórios e arquivos...");
+    static async writeImage(dirHandle, openWriter, options) {
+        const { onProgress, sourceIsoFile, volumeLabel = "PS2_DISC", isoMeta = null, prepareTree = null, onLayoutReady = null } = options;
+        let observeBytes, finishChecks;
+        let position = 0;
+        const SECTOR_SIZE = 2048;
+        const BUF_SIZE = 8 * 1024 * 1024;
+        const ZERO_BUF_SIZE = 4 * 1024 * 1024;
+        const BIG_FILE_THRESHOLD = 4 * 1024 * 1024;
+        const READ_SLICE = 16 * 1024 * 1024;
+
+        // BufferedWriter reduz ~75.000 IPC writes para ~550
+        const wBuf = new Uint8Array(BUF_SIZE);
+        let wPos = 0;
+        let zeroBuf = null;
+        const writer = {
+            async write(chunk) {
+                const u8 = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
+                const len = u8.length;
+                if (len === 0) return;
+                if (observeBytes) observeBytes(position, u8);
+                position += len;
+                if (len >= BUF_SIZE) {
+                    if (wPos > 0) {
+                        await rawWriter.write(wBuf.subarray(0, wPos));
+                        wPos = 0;
+                    }
+                    await rawWriter.write(u8);
+                    return;
+                }
+                if (wPos + len > BUF_SIZE) {
+                    await rawWriter.write(wBuf.subarray(0, wPos));
+                    wPos = 0;
+                }
+                wBuf.set(u8, wPos);
+                wPos += len;
+            },
+            async writeZeros(byteCount) {
+                if (byteCount <= 0) return;
+                if (!zeroBuf) zeroBuf = new Uint8Array(ZERO_BUF_SIZE);
+                let rem = byteCount;
+                while (rem > 0) {
+                    const take = Math.min(rem, ZERO_BUF_SIZE);
+                    await writer.write(take === ZERO_BUF_SIZE ? zeroBuf : zeroBuf.subarray(0, take));
+                    rem -= take;
+                }
+            },
+            async flush() {
+                if (wPos > 0) {
+                    await rawWriter.write(wBuf.subarray(0, wPos));
+                    wPos = 0;
+                }
+            },
+            async close() {
+                await writer.flush();
+                if (finishChecks) {
+                    const patch = finishChecks();
+                    await rawWriter.write({ type: 'write', position: patch.offset, data: patch.data });
+                }
+                await rawWriter.close();
+            },
+        };
+
+        if (onProgress) onProgress(4, "Escaneando estrutura de diretórios e arquivos...", 0);
 
         class DirNode {
             constructor(name, parent = null) {
@@ -707,6 +779,18 @@ export class ISO9660 {
         }
 
         await scanDirectory(dirHandle, rootDir);
+
+        // Gancho single-pass opcional: permite injetar guard MIPS / adicionar RAIDEN.ELF / alterar SYSTEM.CNF
+        // antes da alocação de LBAs e reservar setores extras (mídia) no fim dos arquivos de dados.
+        let extraTailSectors = 0;
+        let extraMediaBlocks = [];
+        if (typeof prepareTree === 'function') {
+            const prep = await prepareTree({ rootDir, allDirs, allFiles, dirHandle, FileNode, DirNode });
+            if (prep) {
+                if (prep.extraTailSectors > 0) extraTailSectors = prep.extraTailSectors;
+                if (Array.isArray(prep.extraMediaBlocks)) extraMediaBlocks = prep.extraMediaBlocks;
+            }
+        }
 
         let dirCounter = 1;
         for (const d of allDirs) {
@@ -816,6 +900,17 @@ export class ISO9660 {
             currentLba += fileSectors;
         }
 
+        const dataEndLba = currentLba;
+        const tailStartLba = dataEndLba;
+        if (extraTailSectors > 0) {
+            currentLba += extraTailSectors;
+        } else if (extraMediaBlocks.length > 0) {
+            for (const b of extraMediaBlocks) {
+                const u8 = b instanceof Uint8Array ? b : b.data;
+                currentLba += Math.ceil(u8.length / SECTOR_SIZE);
+            }
+        }
+
         // Alinhamento de 16 setores (ECC block PS2) + 256 setores para o AVDP de backup final
         const minSectors = ((currentLba + 256 + 15) & ~15);
         let totalSectors = minSectors;
@@ -824,19 +919,8 @@ export class ISO9660 {
         }
 
         // ════════════════════════════════════════════════════════════════════════
-        // ESCRITA DOS SETORES DE SISTEMA E METADADOS
+        // CONSTRUÇÃO E ESCRITA DOS SETORES DE SISTEMA E METADADOS
         // ════════════════════════════════════════════════════════════════════════
-
-        let writtenLba = 0;
-
-        // 1. System Area (LBA 0..15)
-        if (sourceIsoFile && sourceIsoFile.size >= 32768) {
-            const sysSlice = await sourceIsoFile.slice(0, 32768).arrayBuffer();
-            await writer.write(new Uint8Array(sysSlice));
-        } else {
-            await writer.write(new Uint8Array(16 * SECTOR_SIZE));
-        }
-        writtenLba = 16;
 
         // Extrair Volume Label da ISO original se não fornecido
         let resolvedVolumeLabel = volumeLabel;
@@ -855,6 +939,10 @@ export class ISO9660 {
                 }
             } catch (_) {}
         }
+        // Sobrescreve volumeId se especificado em isoMeta (single-pass)
+        if (isoMeta && isoMeta.volumeId !== undefined) {
+            resolvedVolumeLabel = isoMeta.volumeId;
+        }
 
         // 2. ISO9660 PVD (LBA 16)
         const pvdSector = new Uint8Array(SECTOR_SIZE);
@@ -870,12 +958,12 @@ export class ISO9660 {
             pvdSector.set(buf, offset);
         }
 
-        setPadStr(8, 32, "PLAYSTATION");
+        setPadStr(8, 32, isoMeta?.systemId !== undefined ? isoMeta.systemId : "PLAYSTATION");
         setPadStr(40, 32, resolvedVolumeLabel);
 
         pvdSector.set(IOextent.toLEBE(totalSectors, 32), 80);
-        pvdSector.set(IOextent.toLEBE(1, 16), 120);
-        pvdSector.set(IOextent.toLEBE(1, 16), 124);
+        pvdSector.set(IOextent.toLEBE(isoMeta?.numbers?.volumeSetSize ?? 1, 16), 120);
+        pvdSector.set(IOextent.toLEBE(isoMeta?.numbers?.volumeSequenceNumber ?? 1, 16), 124);
         pvdSector.set(IOextent.toLEBE(2048, 16), 128);
         pvdSector.set(IOextent.toLEBE(pathTableSize, 32), 132);
 
@@ -908,7 +996,6 @@ export class ISO9660 {
                         baseTz = tzVal;
                     }
 
-                    // Extrair os 8 caracteres de ID único do VolumeSetID original se existirem
                     const rawVolSetBytes = new Uint8Array(uPvdBuf, 0x48, 16);
                     if (rawVolSetBytes[0] === 8) {
                         let extractedId = "";
@@ -942,15 +1029,15 @@ export class ISO9660 {
         pvdSector[188] = 1;    // File Identifier len
         pvdSector[189] = 0;    // File Identifier = \x00 (Root)
 
-        setPadStr(190, 128, ""); // VolumeSetID
-        setPadStr(318, 128, ""); // Publisher
-        setPadStr(446, 128, ""); // DataPreparer
-        setPadStr(574, 128, ""); // ApplicationID
-        setPadStr(702, 37, "");  // Copyright
-        setPadStr(739, 37, "");  // Abstract
-        setPadStr(776, 37, "");  // Bibliography
+        setPadStr(190, 128, isoMeta?.volumeSetId !== undefined ? isoMeta.volumeSetId : ""); // VolumeSetID
+        setPadStr(318, 128, isoMeta?.publisherId !== undefined ? isoMeta.publisherId : ""); // Publisher
+        setPadStr(446, 128, isoMeta?.preparerId !== undefined ? isoMeta.preparerId : ""); // DataPreparer
+        setPadStr(574, 128, isoMeta?.applicationId !== undefined ? isoMeta.applicationId : ""); // ApplicationID
+        setPadStr(702, 37, isoMeta?.copyrightFile !== undefined ? isoMeta.copyrightFile : "");  // Copyright
+        setPadStr(739, 37, isoMeta?.abstractFile !== undefined ? isoMeta.abstractFile : "");  // Abstract
+        setPadStr(776, 37, isoMeta?.biblioFile !== undefined ? isoMeta.biblioFile : "");  // Bibliography
 
-        function setDateStr(offset, dateObj) {
+        function setDateStr(offset, dateObj, forceUtcZero = false) {
             if (!dateObj) {
                 const emptyDate = new Uint8Array(17).fill(0x30); // '0'
                 emptyDate[16] = 0;
@@ -966,17 +1053,63 @@ export class ISO9660 {
                         pad(dateObj.getUTCSeconds(), 2) +
                         "00"; // hundredths
             pvdSector.set(new TextEncoder().encode(str), offset);
-            pvdSector[offset + 16] = Math.round(baseTz / 15);
+            pvdSector[offset + 16] = forceUtcZero ? 0 : Math.round(baseTz / 15);
+        }
+        function applyMetaDate(offset, val, fallback) {
+            if (val === undefined) return setDateStr(offset, fallback);
+            if (val === null || val === '') return setDateStr(offset, null);
+            const d = val === 'now' ? new Date() : (val instanceof Date ? val : new Date(val));
+            if (isNaN(d)) throw new Error('Data inválida em isoMeta: ' + val);
+            return setDateStr(offset, d, true);
         }
 
-        setDateStr(813, baseDate);  // Criação
-        setDateStr(830, baseDate);  // Modificação
-        setDateStr(847, null);      // Validade
-        setDateStr(864, null);      // Disponível
+        applyMetaDate(813, isoMeta?.dates?.created, baseDate);
+        applyMetaDate(830, isoMeta?.dates?.modified, baseDate);
+        applyMetaDate(847, isoMeta?.dates?.expires, null);
+        applyMetaDate(864, isoMeta?.dates?.effective, null);
 
         pvdSector[881] = 1; // File structure version
         pvdSector[882] = 0; // Reserved
 
+        // UDF PVD (LBA 32) pré-construído para que onLayoutReady possa calcular o SHA-256 exato do setor 32
+        const udfPvdSector = makeUdfPvd(32, resolvedVolumeLabel, baseDate, baseTz, customVolSetUnique);
+
+        // Gancho single-pass: todos os LBAs e os setores 16/32 já são definitivos aqui (antes da escrita dos arquivos!)
+        if (typeof onLayoutReady === 'function') {
+            const getFileEntry = (name) => {
+                const want = name.toUpperCase().replace(/;\d+$/, '');
+                return allFiles.find(f => f.name.toUpperCase().replace(/;\d+$/, '') === want) || null;
+            };
+            const lr = await onLayoutReady({
+                pvdSector,
+                udfPvdSector,
+                udfPvdLba: 32,
+                allFiles,
+                allDirs,
+                totalSectors,
+                tailStartLba,
+                dataEndLba,
+                getFileEntry,
+            });
+            if (lr && Array.isArray(lr.extraMediaBlocks)) extraMediaBlocks = lr.extraMediaBlocks;
+            observeBytes = lr?.observeBytes;
+            finishChecks = lr?.finishChecks;
+        }
+
+        // Valide o layout e prepare o ELF antes de pedir o destino ao usuário.
+        const rawWriter = await openWriter();
+        let writtenLba = 0;
+
+        // 1. System Area (LBA 0..15)
+        if (sourceIsoFile && sourceIsoFile.size >= 32768) {
+            const sysSlice = await sourceIsoFile.slice(0, 32768).arrayBuffer();
+            await writer.write(new Uint8Array(sysSlice));
+        } else {
+            await writer.writeZeros(16 * SECTOR_SIZE);
+        }
+        writtenLba = 16;
+
+        // 2. Escreve ISO9660 PVD (LBA 16)
         await writer.write(pvdSector);
         writtenLba = 17;
 
@@ -1004,12 +1137,12 @@ export class ISO9660 {
 
         // Padding para LBA 32
         if (writtenLba < 32) {
-            await writer.write(new Uint8Array((32 - writtenLba) * SECTOR_SIZE));
+            await writer.writeZeros((32 - writtenLba) * SECTOR_SIZE);
             writtenLba = 32;
         }
 
         // 5. Main VDS (LBA 32..37)
-        await writer.write(makeUdfPvd(32, resolvedVolumeLabel, baseDate, baseTz, customVolSetUnique));
+        await writer.write(udfPvdSector);
         await writer.write(makeUdfIuvd(33, resolvedVolumeLabel));
         await writer.write(makeUdfPd(34, partitionLba, totalSectors));
         await writer.write(makeUdfLv(35, resolvedVolumeLabel));
@@ -1019,7 +1152,7 @@ export class ISO9660 {
 
         // Padding para LBA 48
         if (writtenLba < 48) {
-            await writer.write(new Uint8Array((48 - writtenLba) * SECTOR_SIZE));
+            await writer.writeZeros((48 - writtenLba) * SECTOR_SIZE);
             writtenLba = 48;
         }
 
@@ -1034,7 +1167,7 @@ export class ISO9660 {
 
         // Padding para LBA 64
         if (writtenLba < 64) {
-            await writer.write(new Uint8Array((64 - writtenLba) * SECTOR_SIZE));
+            await writer.writeZeros((64 - writtenLba) * SECTOR_SIZE);
             writtenLba = 64;
         }
 
@@ -1045,7 +1178,7 @@ export class ISO9660 {
 
         // Padding para LBA 256
         if (writtenLba < 256) {
-            await writer.write(new Uint8Array((256 - writtenLba) * SECTOR_SIZE));
+            await writer.writeZeros((256 - writtenLba) * SECTOR_SIZE);
             writtenLba = 256;
         }
 
@@ -1200,39 +1333,80 @@ export class ISO9660 {
         }
 
         // ════════════════════════════════════════════════════════════════════════
-        // ESCRITA DOS ARQUIVOS DE DADOS EM STREAMING (ZERO IMPACTO NA RAM)
+        // ESCRITA DOS ARQUIVOS DE DADOS (BUFFERIZADA 8 MB + DOUBLE-BUFFER 16 MB)
         // ════════════════════════════════════════════════════════════════════════
+        let totalDataBytes = 0;
+        for (const fn of allFiles) totalDataBytes += fn.size;
+        let writtenDataBytes = 0;
+        let lastProgTs = 0;
+        const reportDataProg = (name, force = false) => {
+            if (!onProgress) return;
+            const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            if (!force && now - lastProgTs < 100) return;
+            lastProgTs = now;
+            const frac = totalDataBytes > 0 ? Math.min(1, writtenDataBytes / totalDataBytes) : 1;
+            onProgress(4, `Gravando (${Math.round(frac * 100)}%): ${name}`, frac);
+        };
+
         let processedFiles = 0;
         for (const fileNode of allFiles) {
             processedFiles++;
-            if (onProgress) {
-                onProgress(4, `Gravando arquivo (${processedFiles}/${allFiles.length}): ${fileNode.name}`);
-            }
+            reportDataProg(fileNode.name, processedFiles === allFiles.length);
 
-            const fData = await fileNode.handle.getFile();
-            const reader = fData.stream().getReader();
-
-            let bytesWrittenForFile = 0;
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                await writer.write(value);
-                bytesWrittenForFile += value.length;
+            if (position !== fileNode.isoLba * SECTOR_SIZE)
+                throw new Error('Posição de gravação incorreta para ' + fileNode.name);
+            if (fileNode.overrideBytes) {
+                const u8 = fileNode.overrideBytes;
+                await writer.write(u8);
+                writtenDataBytes += u8.length;
+            } else {
+                const fData = await fileNode.handle.getFile();
+                if (fData.size >= BIG_FILE_THRESHOLD) {
+                    const readSlice = (off) => fData.slice(off, Math.min(off + READ_SLICE, fData.size)).arrayBuffer();
+                    let nextP = readSlice(0);
+                    for (let off = 0; off < fData.size; off += READ_SLICE) {
+                        const buf = await nextP;
+                        const nextOff = off + READ_SLICE;
+                        nextP = nextOff < fData.size ? readSlice(nextOff) : null;
+                        const u8 = new Uint8Array(buf);
+                        await writer.write(u8);
+                        writtenDataBytes += u8.length;
+                        reportDataProg(fileNode.name);
+                    }
+                } else if (fData.size > 0) {
+                    const u8 = new Uint8Array(await fData.arrayBuffer());
+                    await writer.write(u8);
+                    writtenDataBytes += u8.length;
+                }
             }
 
             const padding = (SECTOR_SIZE - (fileNode.size % SECTOR_SIZE)) % SECTOR_SIZE;
             if (padding > 0) {
-                await writer.write(new Uint8Array(padding));
+                await writer.writeZeros(padding);
             }
             writtenLba += Math.ceil(fileNode.size / SECTOR_SIZE);
         }
 
+        // Blocos crus anexados após os arquivos de dados (ex.: mídia/logo de abertura ou aviso do guard MIPS)
+        if (extraMediaBlocks.length > 0) {
+            if (position !== tailStartLba * SECTOR_SIZE)
+                throw new Error('O início dos dados de boot não coincide com o setor calculado.');
+            for (const b of extraMediaBlocks) {
+                const u8 = b instanceof Uint8Array ? b : b.data;
+                if (!u8 || !u8.length) continue;
+                await writer.write(u8);
+                const pad = (SECTOR_SIZE - (u8.length % SECTOR_SIZE)) % SECTOR_SIZE;
+                if (pad > 0) await writer.writeZeros(pad);
+                writtenLba += Math.ceil(u8.length / SECTOR_SIZE);
+            }
+        }
+
         // ════════════════════════════════════════════════════════════════════════
-        // FINALIZAÇÃO: BACKUP AVDP E PADDING ATÉ totalSectors
+        // FINALIZAÇÃO: BACKUP AVDP E PADDING ATÉ totalSectors (BLOCO REUTILIZÁVEL)
         // ════════════════════════════════════════════════════════════════════════
         const backupAvdpLba = totalSectors - 256;
         if (writtenLba < backupAvdpLba) {
-            await writer.write(new Uint8Array((backupAvdpLba - writtenLba) * SECTOR_SIZE));
+            await writer.writeZeros((backupAvdpLba - writtenLba) * SECTOR_SIZE);
             writtenLba = backupAvdpLba;
         }
 
@@ -1242,15 +1416,17 @@ export class ISO9660 {
 
         // Padding e AVDP duplicado no último setor (totalSectors - 1)
         if (writtenLba < totalSectors - 1) {
-            await writer.write(new Uint8Array((totalSectors - 1 - writtenLba) * SECTOR_SIZE));
+            await writer.writeZeros((totalSectors - 1 - writtenLba) * SECTOR_SIZE);
             writtenLba = totalSectors - 1;
         }
 
         await writer.write(makeUdfAvdp(writtenLba, 32, 48));
         writtenLba++;
 
+        if (position !== totalSectors * SECTOR_SIZE)
+            throw new Error('O tamanho gravado não corresponde à estrutura da ISO.');
         await writer.close();
-        if (onProgress) onProgress(5, "Reconstrução ISO9660+UDF (Layout IUP PS2) concluída com sucesso!");
+        if (onProgress) onProgress(5, "Reconstrução ISO9660+UDF (Layout IUP PS2) concluída com sucesso!", 1);
         return true;
     }
 

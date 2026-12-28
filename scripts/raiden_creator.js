@@ -4,18 +4,20 @@
  * Tudo local: nada é enviado a servidor.
  */
 import { ISO9660 } from './IUP/iso9660.js';
-import { encryptFileToHandle } from './IUP/crypto_stuff.js';
+import { createEncryptSink } from './IUP/crypto_stuff.js';
 import { RPT_PASSWORD } from './IUP/rpt_config.js';
-import { listFiles, analyzeTrees, assemblePlainRpt } from './IUP/rpt_builder.js';
+import { listFiles, analyzeTrees, assemblePlainRptToSink } from './IUP/rpt_builder.js';
 import { cleanupWorkDir } from './IUP/rpt_ops.js';
 import { sha256Blob } from './IUP/rpt_sha256.js';
 import * as ISOMETA from './raiden_isometa.js';
+import { bootHooks } from './raiden_boot.js';
+import * as GUARD from './raiden_mips_guard.js';
 
 const $ = (id) => document.getElementById(id);
 const APPLY_IDS = ['rp-stepper', 'card-step-1', 'card-step-2', 'card-step-3', 'debug-section'];
 
 const st = { origIso: null, modIso: null, modFolder: null, modMode: 'iso', workDir: null, tmpName: null, tmpDir: null, ops: null, stats: null, busy: false,
-    media: null, mediaType: 'none', template: null, lockHandle: null, lockInfo: null };
+    media: null, mediaType: 'none', failMedia: null, template: null, guardTemplate: null, guardIsoHandle: null, lockHandle: null, lockInfo: null, origMd5Worker: null };
 
 const MEDIA_MAX_BYTES = 64 * 1048576;   // mesmo limite do aplicador
 const IMG_W = 640, IMG_H = 448;           // NTSC
@@ -153,18 +155,66 @@ function collectPost() {
         }
     }
     setErr('cr-credits-err', credErr);
-    out.error = metaErr || credErr;
+
+    let guardErr = '';
+    if ($('cr-guard-enabled')?.checked) {
+        const hookAddr = ($('cr-guard-hook')?.value ?? '').trim();
+        const extraSectors = ($('cr-guard-sectors')?.value ?? '').trim();
+        const extraFiles = ($('cr-guard-files')?.value ?? '').trim();
+        const failText = ($('cr-guard-failtext')?.value ?? '').trim();
+        const checkPvd = !!$('cr-guard-pvd')?.checked;
+        const checkUdfPvd = !!$('cr-guard-udf')?.checked;
+        const checkSystemCnf = !!$('cr-guard-cnf')?.checked;
+
+        if (hookAddr && !/^0x[0-9a-f]{1,8}$/i.test(hookAddr)) {
+            guardErr = 'Endereço MIPS inválido (use hex, ex.: 0x00100000).';
+        }
+        if (!guardErr && extraSectors) {
+            try { GUARD.parseSectorSpecs(extraSectors); } catch (e) { guardErr = e.message; }
+        }
+        if (!guardErr) {
+            const count = Number(checkPvd) + Number(checkUdfPvd) + Number(checkSystemCnf)
+                + GUARD.parseSectorSpecs(extraSectors).length + extraFiles.split(',').filter(s => s.trim()).length;
+            const limit = st.guardTemplate ? GUARD.MAX_GUARD_SECTORS : 2;
+            if (!count || count > limit) guardErr = 'Escolha de 1 a ' + limit + ' setores ou arquivos para verificar.';
+        }
+        if (!guardErr && failText) {
+            if (/[^\x20-\x7e\xa0-\xff]/.test(failText)) guardErr = 'A mensagem de aviso da trava só aceita caracteres Latin-1 (fonte do PS2).';
+            else if (new TextEncoder().encode(failText).length > 255) guardErr = 'A mensagem de aviso da trava passa de 255 bytes.';
+            else out.meta.failText = failText;
+        }
+        if (!guardErr) {
+            out.meta.sectorGuard = {
+                enabled: true,
+                hookAddr,
+                checkPvd,
+                checkUdfPvd,
+                checkSystemCnf,
+                extraSectors,
+                extraFiles,
+                mode: st.guardTemplate ? 'elf-hook' : (st.template ? 'wrapper' : 'auto'),
+            };
+            if (st.failMedia) out.meta.failMedia = { ...st.failMedia, durationSec: 0 };
+        }
+    }
+    setErr('cr-guard-err', guardErr);
+
+    out.error = metaErr || credErr || guardErr;
     return out;
 }
 
 async function loadTemplateAvailability() {
-    st.template = await ISOMETA.fetchWrapperTemplate();
+    const [wTpl, gTpl] = await Promise.all([ISOMETA.fetchWrapperTemplate(), GUARD.fetchGuardTemplate()]);
+    st.template = wTpl;
+    st.guardTemplate = gTpl;
+
     const off = !st.template;
     const un = $('cr-credits-unavailable'), body = $('cr-credits-body');
-    if (!un || !body) return;
-    un.style.display = off ? '' : 'none';
-    un.textContent = off ? '⚠️ O wrapper de créditos (scripts/raiden_wrapper.elf) ainda não foi compilado/publicado neste site, então créditos e abertura estão desabilitados. Compile scripts/credits_wrapper.c com o PS2SDK e coloque o .elf resultante em scripts/ para habilitar.' : '';
-    body.style.display = off ? 'none' : '';
+    if (un && body) {
+        un.style.display = off ? '' : 'none';
+        un.textContent = off ? '⚠️ O wrapper de créditos (scripts/raiden_wrapper.elf) ainda não foi compilado/publicado neste site, então créditos e abertura estão desabilitados. Compile scripts/credits_wrapper.c com o PS2SDK e coloque o .elf resultante em scripts/ para habilitar.' : '';
+        body.style.display = off ? 'none' : '';
+    }
     // wrapper sem suporte a filme (RAIDENCAPS bit0 = 0): desabilita a opção "Vídeo .PSS"
     const mv = document.querySelector('input[name="cr-media-type"][value="movie"]');
     if (mv && st.template) {
@@ -174,6 +224,26 @@ async function loadTemplateAvailability() {
         if (mv.parentElement) mv.parentElement.title = noMovie ? 'Este wrapper foi compilado sem suporte a vídeo .PSS' : '';
         if (noMovie && mv.checked) { const none = document.querySelector('input[name="cr-media-type"][value="none"]'); if (none) { none.checked = true; none.dispatchEvent(new Event('change')); } }
     }
+
+    const gStatus = $('cr-guard-template-status');
+    if (gStatus) {
+        if (st.guardTemplate) {
+            gStatus.className = 'rp-cr-status ok';
+            gStatus.textContent = '✅ raiden_guard.elf disponível — hook MIPS direto no executável do jogo (até 8 setores/arquivos + logo de aviso).';
+            gStatus.style.display = '';
+        } else if (st.template) {
+            gStatus.className = 'rp-cr-warn';
+            gStatus.textContent = 'O inicializador verifica o ELF do jogo e até dois setores ou arquivos. Em caso de falha, exibe a mensagem de aviso.';
+            $('cr-guard-hook').disabled = true;
+            $('btn-cr-guard-media').style.display = 'none';
+            gStatus.style.display = '';
+        } else {
+            gStatus.className = 'rp-cr-warn';
+            gStatus.textContent = '⚠️ Nem raiden_guard.elf nem raiden_wrapper.elf estão disponíveis neste site.';
+            gStatus.style.display = '';
+        }
+    }
+    updateGuardApplyBtn();
     updateButtons();
 }
 
@@ -204,14 +274,90 @@ async function pickMedia() {
     $('cr-media-label').textContent = `${f.name} (${fmt(f.size)})`; $('cr-media-label').style.display = '';
 }
 
-// Grava o payload da mídia na pasta de payloads e completa os dados do <Media> (nome, tamanho, SHA-256).
-async function writeMediaPayload(payloadDir, m) {
-    const fh = await payloadDir.getFileHandle('media.bin', { create: true });
+// Grava o payload da mídia na pasta de payloads e completa os dados do <Media>/<FailMedia> (nome, tamanho, SHA-256).
+async function writeMediaPayload(payloadDir, m, fileName = 'media.bin') {
+    const fh = await payloadDir.getFileHandle(fileName, { create: true });
     const w = await fh.createWritable();
     try { if (m.data) await w.write(m.data); else await m.file.stream().pipeTo(w, { preventClose: true }); await w.close(); }
     catch (e) { try { await w.abort(); } catch (_) {} throw e; }
     const f = await fh.getFile();
-    return { type: m.type, payloadName: 'media.bin', size: f.size, sha256: await sha256Blob(f), width: m.width, height: m.height, durationSec: m.durationSec };
+    return { type: m.type, payloadName: fileName, size: f.size, sha256: await sha256Blob(f), width: m.width, height: m.height, durationSec: m.durationSec };
+}
+
+function startOrigMd5Auto(file) {
+    const md5Input = $('cr-md5');
+    if (!md5Input || md5Input.value.trim()) return;
+    try {
+        if (st.origMd5Worker) st.origMd5Worker.terminate();
+        const w = new Worker('/scripts/md5_worker.js', { type: 'module' });
+        st.origMd5Worker = w;
+        const hint = $('cr-orig-label');
+        const baseTxt = hint ? hint.textContent : '';
+        w.onmessage = (e) => {
+            const { type, value, md5 } = e.data;
+            if (type === 'progress' && hint) {
+                hint.textContent = `${baseTxt} · MD5 ${Math.floor(value * 100)}%`;
+            }
+            if (type === 'result') {
+                if (!md5Input.value.trim()) {
+                    md5Input.value = md5;
+                    updateButtons();
+                }
+                if (hint) hint.textContent = `${baseTxt} · MD5: ${md5}`;
+                w.terminate();
+                if (st.origMd5Worker === w) st.origMd5Worker = null;
+            }
+        };
+        w.onerror = () => { w.terminate(); if (st.origMd5Worker === w) st.origMd5Worker = null; };
+        w.postMessage({ file });
+    } catch (_) {}
+}
+
+// ───────────── Trava MIPS por setor direto em uma ISO local ─────────────
+
+function guardStatus(msg, kind = '') {
+    const el = $('cr-guard-status'); if (!el) return;
+    el.textContent = msg || ''; el.className = 'rp-cr-status' + (kind ? ' ' + kind : ''); el.style.display = msg ? '' : 'none';
+}
+function updateGuardApplyBtn() {
+    const btn = $('btn-cr-guard-apply'); if (!btn) return;
+    btn.disabled = st.busy || !st.guardIsoHandle || (!st.guardTemplate && !st.template);
+}
+async function applyGuardToLocalIso() {
+    if (!st.guardIsoHandle || st.busy) return;
+    st.busy = true; updateButtons(); updateGuardApplyBtn();
+    guardStatus('⏳ Aplicando trava MIPS de verificação de setor…', 'info');
+    try {
+        const srcFile = await st.guardIsoHandle.getFile();
+        const failText = ($('cr-guard-failtext')?.value ?? '').trim() || undefined;
+        const extraSectorsStr = ($('cr-guard-sectors')?.value ?? '').trim();
+        const extraFilesStr = ($('cr-guard-files')?.value ?? '').trim();
+        const hookStr = ($('cr-guard-hook')?.value ?? '').trim();
+        const checkPvd = !!$('cr-guard-pvd')?.checked;
+        const checkUdfPvd = !!$('cr-guard-udf')?.checked;
+        const checkSystemCnf = !!$('cr-guard-cnf')?.checked;
+        const hooks = bootHooks({
+            guard: st.guardTemplate, wrapper: st.template, failText, failMedia: st.failMedia,
+            spec: { checkPvd, checkUdfPvd, checkSystemCnf, hookAddr: hookStr,
+                extraSectors: extraSectorsStr, extraFiles: extraFilesStr },
+        });
+        const suggestedName = srcFile.name.replace(/\.iso$/i, '') + '_Guarded.iso';
+        const saveHandle = await window.showSaveFilePicker({
+            suggestedName, types: [{ description: 'ISO File', accept: { 'application/octet-stream': ['.iso'] } }],
+        });
+        if (await saveHandle.isSameEntry(st.guardIsoHandle))
+            throw new Error('Escolha outro nome para preservar a ISO original.');
+        const vfs = await ISO9660.MontarPastaVirtual(srcFile);
+        await ISO9660.BuildISO(vfs, () => saveHandle.createWritable(), {
+            sourceIsoFile: srcFile, ...hooks,
+        });
+        guardStatus('Verificação gravada em ' + saveHandle.name + '.', 'ok');
+    } catch (e) {
+        if (e.name !== 'AbortError') { console.error(e); guardStatus('❌ ' + (e.message || 'Falha ao aplicar trava MIPS.'), 'err'); }
+        else guardStatus('');
+    } finally {
+        st.busy = false; updateButtons(); updateGuardApplyBtn();
+    }
 }
 
 // ───────────── Ferramentas avulsas: travar / destravar ISO ─────────────
@@ -264,11 +410,10 @@ async function analyze() {
     st.busy = true; updateButtons(); status('');
     try {
         await cleanup(); $('cr-review').style.display = 'none';
-        status('📁 Escolha uma PASTA com bastante espaço livre (será criada uma subpasta temporária, apagada ao final).', 'info');
-        st.workDir = await window.showDirectoryPicker({ mode: 'readwrite' });
-        status('');
+        if (!navigator.storage?.getDirectory) throw new Error('Armazenamento temporário do navegador indisponível.');
+        st.workDir = await navigator.storage.getDirectory();
         showProgress(true);
-        st.tmpName = `raiden_tmp_create_${Date.now().toString(36)}`;
+        st.tmpName = 'raiden_tmp_create_' + crypto.randomUUID();
         st.tmpDir = await st.workDir.getDirectoryHandle(st.tmpName, { create: true });
 
         // As ISOs NÃO são mais extraídas para o disco: a comparação lê direto das ISOs (pasta virtual).
@@ -315,12 +460,11 @@ async function generate() {
         const post = collectPost();
         if (post.error) throw new Error(post.error);
         Object.assign(meta, post.meta);
-        if (meta.media) meta.media = await writeMediaPayload(payloadDir, meta.media);
-        const plain = await st.tmpDir.getFileHandle('rpt_plain.bin', { create: true });
-        progress(0.05, 'Montando o patch…');
-        await assemblePlainRpt({ ops: st.ops, meta, payloadDir, plainHandle: plain, onProgress: (f) => progress(0.05 + f * 0.45) });
-        progress(0.5, 'Criptografando…');
-        await encryptFileToHandle(RPT_PASSWORD, await plain.getFile(), saveHandle, (f) => progress(0.5 + f * 0.5));
+        if (meta.media) meta.media = await writeMediaPayload(payloadDir, meta.media, 'media.bin');
+        if (meta.failMedia) meta.failMedia = await writeMediaPayload(payloadDir, meta.failMedia, 'fail_media.bin');
+        progress(0.05, 'Montando e criptografando o patch em streaming…');
+        const encSink = await createEncryptSink(RPT_PASSWORD, saveHandle);
+        await assemblePlainRptToSink({ ops: st.ops, meta, payloadDir, sink: encSink, onProgress: (f) => progress(0.05 + f * 0.95) });
         const size = (await (await saveHandle.getFile()).size);
         progress(1, 'Pronto!');
         status(`✅ Patch criado: ${saveHandle.name} (${fmt(size)}). Teste aplicando-o a uma ISO limpa na aba "Aplicar patch" antes de publicar.`, 'ok');
@@ -334,7 +478,13 @@ function init() {
     if (!$('creator-section')) return;
     $('tab-apply').addEventListener('click', () => setTab('apply'));
     $('tab-create').addEventListener('click', () => setTab('create'));
-    $('btn-cr-orig').addEventListener('click', async () => { try { st.origIso = await pickIso($('cr-orig-label')); } catch (e) { if (e.name !== 'AbortError') status('❌ ' + e.message, 'err'); } updateButtons(); });
+    $('btn-cr-orig').addEventListener('click', async () => {
+        try {
+            st.origIso = await pickIso($('cr-orig-label'));
+            startOrigMd5Auto(st.origIso);
+        } catch (e) { if (e.name !== 'AbortError') status('❌ ' + e.message, 'err'); }
+        updateButtons();
+    });
     $('btn-cr-mod').addEventListener('click', async () => {
         try {
             if (st.modMode === 'iso') st.modIso = await pickIso($('cr-mod-label'));
@@ -368,10 +518,39 @@ function init() {
     $('cr-lock-pass')?.addEventListener('input', updateLockButtons);
     $('btn-cr-lock')?.addEventListener('click', () => runLock(false));
     $('btn-cr-unlock')?.addEventListener('click', () => runLock(true));
+
+    // Listeners da trava MIPS por setor
+    for (const id of ['cr-guard-enabled', 'cr-guard-pvd', 'cr-guard-udf', 'cr-guard-cnf', 'cr-guard-hook', 'cr-guard-sectors', 'cr-guard-files', 'cr-guard-failtext']) {
+        $(id)?.addEventListener('input', updateButtons);
+        $(id)?.addEventListener('change', updateButtons);
+    }
+    $('btn-cr-guard-media')?.addEventListener('click', async () => {
+        try {
+            const [h] = await window.showOpenFilePicker({ types: [{ description: 'Imagem', accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.webp'] } }] });
+            const f = await h.getFile();
+            st.failMedia = { type: 'image', width: IMG_W, height: IMG_H, data: await imageToRgba32(f), size: IMG_W * IMG_H * 4 };
+            $('cr-guard-media-label').textContent = `${f.name} (${fmt(f.size)})`;
+            $('cr-guard-media-label').style.display = '';
+        } catch (e) { if (e.name !== 'AbortError') guardStatus('❌ ' + e.message, 'err'); }
+        updateButtons();
+    });
+    $('btn-cr-guard-iso')?.addEventListener('click', async () => {
+        try {
+            const [h] = await window.showOpenFilePicker({ types: [{ description: 'Imagem de disco', accept: { 'application/octet-stream': ['.iso', '.bin', '.img'] } }] });
+            const f = await h.getFile();
+            st.guardIsoHandle = h;
+            $('cr-guard-iso-label').textContent = `${f.name} (${fmt(f.size)})`;
+            $('cr-guard-iso-label').style.display = '';
+            guardStatus('ISO selecionada. Clique em "Aplicar trava MIPS na ISO" para gravar.', 'info');
+            updateGuardApplyBtn();
+        } catch (e) { if (e.name !== 'AbortError') guardStatus('❌ ' + e.message, 'err'); }
+    });
+    $('btn-cr-guard-apply')?.addEventListener('click', applyGuardToLocalIso);
+
     loadTemplateAvailability();
     $('btn-cr-analyze').addEventListener('click', analyze);
     $('btn-cr-generate').addEventListener('click', generate);
-    window.addEventListener('beforeunload', () => { /* temporários são apagados ao concluir; se a aba fechar no meio, a subpasta raiden_tmp_create_* pode ser apagada à mão */ });
+    window.addEventListener('pagehide', e => { if (!e.persisted) void cleanup(); });
     updateButtons();
 }
 init();

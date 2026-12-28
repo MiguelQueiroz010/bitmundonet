@@ -68,9 +68,20 @@ dá para fazer antes), editando o arquivo `.iso` salvo no próprio lugar (`scrip
 <IsoMeta volumeId="RAIDEN_MOD" publisherId="BitMundo" applicationId="Raiden Patcher"
          volumeSetSize="2" modified="now"/>
 <Credits>Traduzido por BitMundo.net</Credits>
+<FailText>ISO modificada ou revendida sem creditos!</FailText>
 <Media type="image" payload="__rpt/media.bin" size="1146880" sha256="…64 hex…"
        width="640" height="448" durationSec="5"/>
+<FailMedia type="image" payload="__rpt/fail_media.bin" size="1146880" sha256="…64 hex…"
+           width="640" height="448" durationSec="0"/>
+<SectorGuard enabled="1" checkPvd="1" checkUdfPvd="1" checkSystemCnf="1"
+             extraSectors="256:1" extraFiles="IOPRP300.IMG" hookAddr="0x00100000" mode="elf-hook"/>
 ```
+
+**`<SectorGuard>`** — trava MIPS de verificação de setor por SHA-256.
+- Quando `scripts/raiden_guard.elf` está disponível (compilado via `.github/workflows/build-ps2-guard.yml`), o aplicador injeta o segmento `PT_LOAD` do guard diretamente dentro do ELF do jogo (`SLUS/SLES/SLPM`) **em single-pass** durante o `BuildISO` (sem alterar `BOOT2` e sem copiar a ISO duas vezes).
+- Calcula o SHA-256 real dos setores finais (`16` ISO9660 PVD, `32` UDF PVD, `SYSTEM.CNF`, arquivos/setores extras — até 8 entradas) e grava direto no ELF injetado antes de escrever os arquivos.
+- Se `raiden_guard.elf` ainda não estiver publicado, faz fallback automático para `scripts/raiden_wrapper.elf` (até 2 verificações extras de setor/arquivo via `RAIDENHASH1`).
+- `<FailMedia>` (opcional): imagem RGBA32 640×448 exibida antes de travar quando qualquer verificação de setor falhar.
 
 **`<IsoMeta>`** — cada atributo é opcional; atributo ausente = campo não é alterado.
 

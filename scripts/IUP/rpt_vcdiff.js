@@ -47,12 +47,40 @@ const CODE = (() => {
     return { t1, s1, m1, t2, s2, m2 };
 })();
 
-// ── Leitura sequencial de um Blob ───────────────────────────────────────────
+// ── Leitura sequencial de um Blob ou Uint8Array ─────────────────────────────
+class Uint8Cursor {
+    constructor(u8) {
+        this.b = u8; this.pos = 0; this.size = u8.length;
+    }
+    get eof() { return this.pos >= this.b.length; }
+    async u8() {
+        if (this.pos >= this.b.length) throw new Error('VCDIFF: delta truncado.');
+        return this.b[this.pos++];
+    }
+    async varint() {
+        let v = 0;
+        for (let i = 0; i < 9; i++) {
+            const c = this.b[this.pos++];
+            if (c === undefined) throw new Error('VCDIFF: delta truncado.');
+            v = v * 128 + (c & 0x7f);
+            if (!(c & 0x80)) return v;
+        }
+        throw new Error('VCDIFF: inteiro variável inválido.');
+    }
+    async bytes(n) {
+        if (n < 0 || this.pos + n > this.b.length) throw new Error('VCDIFF: delta truncado.');
+        const out = this.b.subarray(this.pos, this.pos + n);
+        this.pos += n;
+        return out;
+    }
+}
+
 class BlobCursor {
     constructor(blob, bufSize = 1 << 20) {
         this.blob = blob; this.pos = 0; this.buf = new Uint8Array(0);
         this.bufStart = 0; this.bufSize = bufSize;
     }
+    get size() { return this.blob.size; }
     get eof() { return this.pos >= this.blob.size; }
     async _fill(n) {
         const have = this.bufStart + this.buf.length - this.pos;
@@ -142,14 +170,38 @@ function adler32(buf) {
 /**
  * Aplica um delta VCDIFF.
  * @param {object} o
- * @param {Blob}   o.delta     arquivo .vcdiff
+ * @param {Blob|Uint8Array} o.delta  arquivo .vcdiff (Blob ou Uint8Array em RAM)
  * @param {Blob}   o.source    arquivo original (pode ser null se o delta não usa origem)
  * @param {{write:Function}} o.sink  recebe cada janela de saída (Uint8Array)
  * @param {Function} [o.onProgress]  (fração 0..1 do delta consumido)
  * @returns {Promise<number>} total de bytes escritos
  */
 export async function applyVcdiff({ delta, source, sink, onProgress }) {
-    const cur = new BlobCursor(delta);
+    const cur = delta instanceof Uint8Array ? new Uint8Cursor(delta) : new BlobCursor(delta);
+    const deltaTotal = cur.size;
+    // Cache de sobreposição do segmento de origem entre janelas consecutivas
+    let prevSrc = null; // { pos, buf }
+    const readSrcSeg = async (segPos, segLen) => {
+        const segEnd = segPos + segLen;
+        if (prevSrc) {
+            const p0 = prevSrc.pos, p1 = p0 + prevSrc.buf.length;
+            if (segPos >= p0 && segEnd <= p1) {
+                return prevSrc.buf.subarray(segPos - p0, segEnd - p0);
+            }
+            const o0 = Math.max(segPos, p0), o1 = Math.min(segEnd, p1);
+            if (o1 > o0) {
+                const out = new Uint8Array(segLen);
+                out.set(prevSrc.buf.subarray(o0 - p0, o1 - p0), o0 - segPos);
+                if (o0 > segPos) out.set(new Uint8Array(await source.slice(segPos, o0).arrayBuffer()), 0);
+                if (o1 < segEnd) out.set(new Uint8Array(await source.slice(o1, segEnd).arrayBuffer()), o1 - segPos);
+                prevSrc = { pos: segPos, buf: out };
+                return out;
+            }
+        }
+        const out = new Uint8Array(await source.slice(segPos, segEnd).arrayBuffer());
+        prevSrc = { pos: segPos, buf: out };
+        return out;
+    };
 
     // Cabeçalho: D6 C3 C4 00
     const magic = await cur.bytes(4);
@@ -181,7 +233,7 @@ export async function applyVcdiff({ delta, source, sink, onProgress }) {
             if (!source) throw new Error('O delta exige o arquivo original, mas ele não foi fornecido.');
             if (segPos + segLen > source.size)
                 throw new Error('O arquivo original é menor do que o delta espera (versão/ISO errada?).');
-            srcSeg = new Uint8Array(await source.slice(segPos, segPos + segLen).arrayBuffer());
+            srcSeg = await readSrcSeg(segPos, segLen);
         }
 
         const deltaLen = await cur.varint();
@@ -201,6 +253,25 @@ export async function applyVcdiff({ delta, source, sink, onProgress }) {
         const dataSec = new MemReader(body.take(dataLen));
         const instSec = new MemReader(body.take(instLen));
         const addrSec = new MemReader(body.take(addrLen));
+
+        // Fast-path zero-copy: janela única COPY(addr=0, len=tgtLen) sobre srcSeg de tamanho tgtLen
+        if (dataLen === 0 && addrLen === 1 && addrSec.b[addrSec.p] === 0 && srcSeg.length === tgtLen) {
+            const op = instSec.u8();
+            if (CODE.t1[op] === COPY && CODE.t2[op] === NOOP && CODE.m1[op] === 0) {
+                const sz = CODE.s1[op] === 0 ? instSec.varint() : CODE.s1[op];
+                if (sz === tgtLen && instSec.p === instSec.b.length) {
+                    if (expectAdler !== null && adler32(srcSeg) !== expectAdler)
+                        throw new Error('VCDIFF: checksum Adler-32 não confere (delta ou arquivo original incorreto).');
+                    await sink.write(srcSeg);
+                    written += tgtLen;
+                    if (onProgress) onProgress(cur.pos / deltaTotal);
+                    continue;
+                }
+                instSec.p = 0; // volta para o decoder normal caso não coincida
+            } else {
+                instSec.p = 0;
+            }
+        }
 
         const tgt = new Uint8Array(tgtLen);
         const srcLen = srcSeg.length;
@@ -251,7 +322,7 @@ export async function applyVcdiff({ delta, source, sink, onProgress }) {
 
         await sink.write(tgt);
         written += tgtLen;
-        if (onProgress) onProgress(cur.pos / delta.size);
+        if (onProgress) onProgress(cur.pos / deltaTotal);
     }
     return written;
 }

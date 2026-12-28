@@ -648,6 +648,93 @@ export const FAIL_TEXT_MAX = 255;
 export const MEDIA_TYPE = { NONE: 0, IMAGE: 1, MOVIE_PSS: 2 };
 const VOL_SPACE_OFF = 80; // Volume Space Size (PVD), 8 bytes both-endian
 
+// Preenche o ELF antes de escrever a ISO. Todos os endereços são LBAs finais.
+export function configureBootWrapper(wrapperTemplate, elf, origHash, opts, nextLba) {
+  const wrapper = new Uint8Array(wrapperTemplate); // cópia editável
+
+  // Grava LBA/tamanho/hash do ELF original
+  const bOff = requireMarker(wrapper, WB_MARK, 4 + 4 + 32);
+  putU32le(wrapper, bOff, elf.lba);
+  putU32le(wrapper, bOff + 4, elf.size);
+  wrapper.set(origHash, bOff + 8);
+
+  // Texto dos créditos (opcional)
+  if (opts.credits !== undefined) {
+    const cOff = requireMarker(wrapper, WC_MARK, 256);
+    const bytes = new TextEncoder().encode(opts.credits);
+    if (bytes.length > 255) throw new Error('Texto de créditos limitado a 255 bytes nesse template.');
+    wrapper.fill(0, cOff, cOff + 256);
+    wrapper[cOff] = bytes.length;
+    wrapper.set(bytes, cOff + 1);
+  }
+
+  // Mensagem de falha de integridade (opcional)
+  if (opts.failText !== undefined) {
+    const fOff = requireMarker(wrapper, WF_MARK, 256);
+    const fb = new TextEncoder().encode(opts.failText);
+    if (fb.length > FAIL_TEXT_MAX) throw new Error('Mensagem de falha limitada a 255 bytes nesse template.');
+    wrapper.fill(0, fOff, fOff + 256);
+    wrapper[fOff] = fb.length;
+    wrapper.set(fb, fOff + 1);
+  }
+  if (opts.media?.type === 'movie') {
+    const kOff = findMarker(wrapper, WK_MARK);
+    if (kOff !== -1 && !(wrapper[kOff] & CAPS.MOVIE)) throw new Error('Este wrapper foi compilado sem suporte a filme (.PSS). Use imagem ou recompile com RAIDEN_WITH_MOVIE=1.');
+  }
+
+  // Mídia de abertura (opcional): imagem crua OU vídeo .PSS, anexada logo após o wrapper.
+  // opts.media: { type: 'image'|'movie', data: Uint8Array, width?, height?, durationSec? }
+  let mediaBlock = null;
+  if (opts.media) {
+    const { type, data } = opts.media;
+    if (!(data instanceof Uint8Array) || !data.length) throw new Error('opts.media.data precisa ser um Uint8Array não-vazio.');
+    const typeCode = type === 'image' ? MEDIA_TYPE.IMAGE : type === 'movie' ? MEDIA_TYPE.MOVIE_PSS : null;
+    if (typeCode === null) throw new Error(`opts.media.type inválido: ${type} (use 'image' ou 'movie').`);
+    if (typeCode === MEDIA_TYPE.IMAGE && (!opts.media.width || !opts.media.height)) throw new Error('opts.media.width/height são obrigatórios para type:"image" (o wrapper precisa saber a resolução pra fazer upload de textura).');
+
+    const mOff = requireMarker(wrapper, WM_MARK, 1 + 4 + 4 + 2 + 2 + 2 + 1);
+    const mediaLba = nextLba;
+    const mediaSectors = Math.ceil(data.length / SECTOR);
+    wrapper[mOff] = typeCode;
+    putU32le(wrapper, mOff + 1, mediaLba);
+    putU32le(wrapper, mOff + 5, data.length);
+    putU16le(wrapper, mOff + 9, opts.media.width ?? 0);
+    putU16le(wrapper, mOff + 11, opts.media.height ?? 0);
+    putU16le(wrapper, mOff + 13, opts.media.durationSec ?? 0);
+    wrapper[mOff + 15] = 0; // reservado
+
+    const mediaPadded = new Uint8Array(mediaSectors * SECTOR);
+    mediaPadded.set(data);
+    mediaBlock = { lba: mediaLba, sectors: mediaSectors, padded: mediaPadded };
+    nextLba += mediaSectors;
+  } else {
+    // Garante que, se o template tiver o marcador, ele fique com type=NONE explicitamente
+    // (em vez de lixo de fábrica), pra o wrapper só mostrar texto e seguir pro jogo.
+    const mOff = findMarker(wrapper, WM_MARK);
+    if (mOff !== -1 && mOff + 16 <= wrapper.length) {
+      wrapper[mOff] = MEDIA_TYPE.NONE;
+      putU32le(wrapper, mOff + 1, 0); putU32le(wrapper, mOff + 5, 0);
+      putU16le(wrapper, mOff + 9, 0); putU16le(wrapper, mOff + 11, 0); putU16le(wrapper, mOff + 13, 0);
+    }
+  }
+
+  return { wrapper, mediaBlock, nextLba };
+}
+
+export function setWrapperChecks(wrapper, checks) {
+  if (checks.length > 2) throw new Error('O ELF de inicialização aceita até duas verificações além do jogo.');
+  const start = requireMarker(wrapper, WH_MARK, 2 + checks.length * 40);
+  putU16le(wrapper, start, checks.length);
+  let p = start + 2;
+  for (const { lba, size, sha256 } of checks) {
+    if (sha256.length !== 32) throw new Error('SHA-256 de setor inválido.');
+    putU32le(wrapper, p, lba);
+    putU32le(wrapper, p + 4, size);
+    wrapper.set(sha256, p + 8);
+    p += 40;
+  }
+}
+
 function findMarker(buf, marker) {
   const m = new TextEncoder().encode(marker);
   outer: for (let i = 0; i <= buf.length - m.length; i++) {
@@ -702,96 +789,47 @@ export async function buildCreditsWrapperPatches(r, wrapperTemplate, opts = {}) 
   const origBytes = await r.read(elf.lba * SECTOR, elf.size);
   const origHash = await sha256(origBytes);
 
-  const wrapper = new Uint8Array(wrapperTemplate); // cópia editável
+  // Anexa o wrapper sector-alinhado no fim da imagem atual
+  const curSectors = Math.ceil(r.size / SECTOR);
+  let nextLba = curSectors;
+  const wrapLba = nextLba;
+  const wrapSectors = Math.ceil(wrapperTemplate.length / SECTOR);
+  nextLba += wrapSectors;
 
-  // Grava LBA/tamanho/hash do ELF original
-  const bOff = requireMarker(wrapper, WB_MARK, 4 + 4 + 32);
-  putU32le(wrapper, bOff, elf.lba);
-  putU32le(wrapper, bOff + 4, elf.size);
-  wrapper.set(origHash, bOff + 8);
+  const { wrapper, mediaBlock, nextLba: endLba } = configureBootWrapper(wrapperTemplate, elf, origHash, opts, nextLba);
+  nextLba = endLba;
 
-  // Texto dos créditos (opcional)
-  if (opts.credits !== undefined) {
-    const cOff = requireMarker(wrapper, WC_MARK, 256);
-    const bytes = new TextEncoder().encode(opts.credits);
-    if (bytes.length > 255) throw new Error('Texto de créditos limitado a 255 bytes nesse template.');
-    wrapper.fill(0, cOff, cOff + 256);
-    wrapper[cOff] = bytes.length;
-    wrapper.set(bytes, cOff + 1);
-  }
-
-  // Mensagem de falha de integridade (opcional)
-  if (opts.failText !== undefined) {
-    const fOff = requireMarker(wrapper, WF_MARK, 256);
-    const fb = new TextEncoder().encode(opts.failText);
-    if (fb.length > FAIL_TEXT_MAX) throw new Error('Mensagem de falha limitada a 255 bytes nesse template.');
-    wrapper.fill(0, fOff, fOff + 256);
-    wrapper[fOff] = fb.length;
-    wrapper.set(fb, fOff + 1);
-  }
-  if (opts.media?.type === 'movie') {
-    const kOff = findMarker(wrapper, WK_MARK);
-    if (kOff !== -1 && !(wrapper[kOff] & CAPS.MOVIE)) throw new Error('Este wrapper foi compilado sem suporte a filme (.PSS). Use imagem ou recompile com RAIDEN_WITH_MOVIE=1.');
-  }
-
-  // Hashes extras de integridade (arquivos-chave além do ELF, opcional)
-  const extra = opts.verifyFiles ?? [];
-  if (extra.length > 2) throw new Error('O wrapper reserva espaço para no máximo 2 arquivos extras de verificação.');
-  if (extra.length) {
-    const hOff = requireMarker(wrapper, WH_MARK, 2 + extra.length * 40);
-    wrapper[hOff] = extra.length & 255; wrapper[hOff + 1] = (extra.length >> 8) & 255;
-    const entries = await scanRootDir(r, pvd);
+  // Hashes extras de integridade (arquivos-chave e/ou setores crus da ISO além do ELF, opcional)
+  const extraFiles = opts.verifyFiles ?? [];
+  const extraSectors = opts.verifySectors ?? []; // [{ lba, size, sha256? }]
+  const totalExtra = extraFiles.length + extraSectors.length;
+  if (totalExtra > 2) throw new Error('O wrapper reserva espaço para no máximo 2 verificações extras (arquivos + setores).');
+  if (totalExtra) {
+    const hOff = requireMarker(wrapper, WH_MARK, 2 + totalExtra * 40);
+    wrapper[hOff] = totalExtra & 255; wrapper[hOff + 1] = (totalExtra >> 8) & 255;
+    const entries = extraFiles.length ? await scanRootDir(r, pvd) : null;
     let p = hOff + 2;
-    for (const name of extra) {
+    for (const sec of extraSectors) {
+      const sz = sec.size ?? SECTOR;
+      let digest;
+      if (sec.sha256 instanceof Uint8Array && sec.sha256.length === 32) {
+        digest = sec.sha256;
+      } else if (typeof sec.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(sec.sha256)) {
+        digest = Uint8Array.from(sec.sha256.match(/../g), h => parseInt(h, 16));
+      } else {
+        digest = await sha256(await r.read(sec.lba * SECTOR, sz));
+      }
+      putU32le(wrapper, p, sec.lba >>> 0); putU32le(wrapper, p + 4, sz >>> 0);
+      wrapper.set(digest, p + 8);
+      p += 40;
+    }
+    for (const name of extraFiles) {
       const e = entries.find((x) => x.name === name.toUpperCase() && !x.isDir);
       if (!e) throw new Error(`Arquivo a verificar não encontrado na raiz: ${name}`);
       const data = await r.read(e.lba * SECTOR, e.size);
       putU32le(wrapper, p, e.lba); putU32le(wrapper, p + 4, e.size);
       wrapper.set(await sha256(data), p + 8);
       p += 40;
-    }
-  }
-
-  // Anexa o wrapper sector-alinhado no fim da imagem atual
-  const curSectors = Math.ceil(r.size / SECTOR);
-  let nextLba = curSectors;
-  const wrapLba = nextLba;
-  const wrapSectors = Math.ceil(wrapper.length / SECTOR);
-  nextLba += wrapSectors;
-
-  // Mídia de abertura (opcional): imagem crua OU vídeo .PSS, anexada logo após o wrapper.
-  // opts.media: { type: 'image'|'movie', data: Uint8Array, width?, height?, durationSec? }
-  let mediaBlock = null;
-  if (opts.media) {
-    const { type, data } = opts.media;
-    if (!(data instanceof Uint8Array) || !data.length) throw new Error('opts.media.data precisa ser um Uint8Array não-vazio.');
-    const typeCode = type === 'image' ? MEDIA_TYPE.IMAGE : type === 'movie' ? MEDIA_TYPE.MOVIE_PSS : null;
-    if (typeCode === null) throw new Error(`opts.media.type inválido: ${type} (use 'image' ou 'movie').`);
-    if (typeCode === MEDIA_TYPE.IMAGE && (!opts.media.width || !opts.media.height)) throw new Error('opts.media.width/height são obrigatórios para type:"image" (o wrapper precisa saber a resolução pra fazer upload de textura).');
-
-    const mOff = requireMarker(wrapper, WM_MARK, 1 + 4 + 4 + 2 + 2 + 2 + 1);
-    const mediaLba = nextLba;
-    const mediaSectors = Math.ceil(data.length / SECTOR);
-    wrapper[mOff] = typeCode;
-    putU32le(wrapper, mOff + 1, mediaLba);
-    putU32le(wrapper, mOff + 5, data.length);
-    putU16le(wrapper, mOff + 9, opts.media.width ?? 0);
-    putU16le(wrapper, mOff + 11, opts.media.height ?? 0);
-    putU16le(wrapper, mOff + 13, opts.media.durationSec ?? 0);
-    wrapper[mOff + 15] = 0; // reservado
-
-    const mediaPadded = new Uint8Array(mediaSectors * SECTOR);
-    mediaPadded.set(data);
-    mediaBlock = { lba: mediaLba, sectors: mediaSectors, padded: mediaPadded };
-    nextLba += mediaSectors;
-  } else {
-    // Garante que, se o template tiver o marcador, ele fique com type=NONE explicitamente
-    // (em vez de lixo de fábrica), pra o wrapper só mostrar texto e seguir pro jogo.
-    const mOff = findMarker(wrapper, WM_MARK);
-    if (mOff !== -1 && mOff + 16 <= wrapper.length) {
-      wrapper[mOff] = MEDIA_TYPE.NONE;
-      putU32le(wrapper, mOff + 1, 0); putU32le(wrapper, mOff + 5, 0);
-      putU16le(wrapper, mOff + 9, 0); putU16le(wrapper, mOff + 11, 0); putU16le(wrapper, mOff + 13, 0);
     }
   }
 

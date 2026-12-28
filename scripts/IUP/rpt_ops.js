@@ -181,22 +181,47 @@ export async function createPayloadFile(payloadRoot, relParts) {
     return dir.getFileHandle(relParts[relParts.length - 1], { create: true });
 }
 
-// ── Escrita verificada (atômica) ─────────────────────────────────────────────
+// ── Escrita verificada (atômica + bufferizada em blocos de 8 MB) ─────────────
+
+const WRITE_BUF_SIZE = 8 * 1024 * 1024;
+const RAM_DELTA_DEC_LIMIT = 64 * 1024 * 1024;
 
 async function writeVerified(fileHandle, produce, expectedSha, label) {
     const w = await fileHandle.createWritable();
     const hasher = new Sha256();
     let total = 0;
+    let buf = null;
+    let bufPos = 0;
+
+    const flush = async () => {
+        if (buf && bufPos > 0) {
+            await w.write(bufPos === buf.length ? buf : buf.subarray(0, bufPos));
+            bufPos = 0;
+        }
+    };
+
     const sink = {
         write: async (u8) => {
+            if (!u8 || u8.length === 0) return;
             total += u8.length;
             if (total > LIMITS.maxFileBytes) throw new Error(`Resultado de "${label}" excede o limite de 4 GiB.`);
             hasher.update(u8);
-            await w.write(u8);
+            if (u8.length >= WRITE_BUF_SIZE) {
+                await flush();
+                await w.write(u8);
+                return;
+            }
+            if (!buf) buf = new Uint8Array(WRITE_BUF_SIZE);
+            if (bufPos + u8.length > buf.length) {
+                await flush();
+            }
+            buf.set(u8, bufPos);
+            bufPos += u8.length;
         },
     };
     try {
         await produce(sink);
+        await flush();
         const got = hasher.digestHex();
         if (expectedSha && got !== expectedSha)
             throw new Error(`Verificação falhou em "${label}": o resultado não bate com o esperado pelo patch (patch corrompido ou ISO diferente).`);
@@ -228,14 +253,41 @@ async function streamBlob(blob, codec, sink, declaredSize, label) {
 
 // ── Execução ─────────────────────────────────────────────────────────────────
 
-async function getPayload(payloadRoot, op) {
-    const fh = await resolveFile(payloadRoot, op.payloadParts, { create: false })
+async function getPayload(ctx, op) {
+    if (ctx.payloadMap) {
+        const key = op.payloadParts.join('/');
+        if (ctx.payloadMap.has(key)) {
+            const bytes = ctx.payloadMap.get(key);
+            return { bytes, file: new Blob([bytes]), handle: null };
+        }
+    }
+    const fh = await resolveFile(ctx.payloadRoot, op.payloadParts, { create: false })
         .catch(() => { throw new Error(`Patch incompleto: conteúdo "${op.payload}" não está no arquivo .rpt.`); });
-    return { handle: fh, file: await fh.getFile() };
+    return { handle: fh, file: await fh.getFile(), bytes: null };
+}
+
+async function decompressToRamIfFits(blob, codec, limit = RAM_DELTA_DEC_LIMIT) {
+    const reader = blob.stream().pipeThrough(new DecompressionStream(codec)).getReader();
+    const chunks = [];
+    let total = 0;
+    for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        total += value.length;
+        // O reader já consumiu o bloco que cruzou o limite. Inclua-o na gravação temporária.
+        chunks.push(value);
+        if (total > limit) {
+            return { fit: false, chunks, total, reader };
+        }
+    }
+    const out = new Uint8Array(total);
+    let pos = 0;
+    for (const c of chunks) { out.set(c, pos); pos += c.length; }
+    return { fit: true, bytes: out };
 }
 
 async function runReplace(op, ctx) {
-    const { file } = await getPayload(ctx.payloadRoot, op);
+    const { file } = await getPayload(ctx, op);
     const target = await resolveFile(ctx.filesRoot, op.parts, { create: true });
     return writeVerified(target, (sink) => streamBlob(file, op.codec, sink, op.size, op.path), op.sha256, op.path);
 }
@@ -244,24 +296,47 @@ async function runDelta(op, ctx, progress) {
     const target = await resolveFile(ctx.filesRoot, op.parts, { create: false });
     const srcFile = await target.getFile();
 
-    const have = await sha256Blob(srcFile, (f) => progress(f * 0.4, `Verificando original: ${op.path}`));
+    // Paraleliza o SHA-256 do arquivo original com a busca/descompressão do delta
+    const decompressDelta = async () => {
+        const { file, bytes } = await getPayload(ctx, op);
+        if (op.codec === 'none') return bytes || file;
+        const res = await decompressToRamIfFits(file, op.codec, RAM_DELTA_DEC_LIMIT);
+        if (res.fit) return res.bytes;
+        const tmp = await createPayloadFile(ctx.payloadRoot, [...op.payloadParts.slice(0, -1), op.payloadParts.at(-1) + '.dec']);
+        const w = await tmp.createWritable();
+        try {
+            for (const c of res.chunks) await w.write(c);
+            for (;;) {
+                const { value, done } = await res.reader.read();
+                if (done) break;
+                await w.write(value);
+            }
+            await w.close();
+        } catch (e) { try { await w.abort(); } catch (_) {} throw e; }
+        return tmp.getFile();
+    };
+
+    const [have, deltaInput] = await Promise.all([
+        sha256Blob(srcFile, (f) => progress(f * 0.4, `Verificando original: ${op.path}`)),
+        decompressDelta(),
+    ]);
+
     if (have !== op.srcSha256)
         throw new Error(`O arquivo "${op.path}" da sua ISO não é o esperado por este patch (hash diferente). ` +
             `Provavelmente é outra versão/região do jogo ou um dump alterado. Nada foi modificado.`);
 
-    const { handle, file } = await getPayload(ctx.payloadRoot, op);
-    let deltaBlob = file;
-    if (op.codec !== 'none') {                   // VCDIFF precisa de leitura sequencial por fatias: descompacta p/ temporário
-        const tmp = await createPayloadFile(ctx.payloadRoot, [...op.payloadParts.slice(0, -1), op.payloadParts.at(-1) + '.dec']);
-        await writeVerified(tmp, (sink) => streamBlob(file, op.codec, sink, null, op.payload), null, op.payload);
-        deltaBlob = await tmp.getFile();
-    }
     return writeVerified(
         target,
-        (sink) => applyVcdiff({
-            delta: deltaBlob, source: srcFile, sink,
-            onProgress: (f) => progress(0.4 + f * 0.6, `Aplicando delta: ${op.path}`),
-        }),
+        async (sink) => {
+            try {
+                await applyVcdiff({
+                    delta: deltaInput, source: srcFile, sink,
+                    onProgress: (f) => progress(0.4 + f * 0.6, `Aplicando delta: ${op.path}`),
+                });
+            } catch (err) {
+                throw new Error(`Falha ao aplicar delta em "${op.path}": ${err.message}`, { cause: err });
+            }
+        },
         op.sha256, op.path);
 }
 
@@ -289,11 +364,11 @@ async function runInject(op, ctx) {
 /**
  * Executa todas as operações, em ordem, sobre a pasta já preenchida com os arquivos originais da ISO.
  * @param {{ops:object[], filesRoot:FileSystemDirectoryHandle, payloadRoot:FileSystemDirectoryHandle,
- *          onProgress?:(frac:number,msg:string)=>void}} o
+ *          payloadMap?:Map<string,Uint8Array>, onProgress?:(frac:number,msg:string)=>void}} o
  * @returns {Promise<{applied:number, report:Array}>}
  */
-export async function applyOps({ ops, filesRoot, payloadRoot, onProgress }) {
-    const ctx = { filesRoot, payloadRoot };
+export async function applyOps({ ops, filesRoot, payloadRoot, payloadMap = null, onProgress }) {
+    const ctx = { filesRoot, payloadRoot, payloadMap };
     const report = [];
     for (let i = 0; i < ops.length; i++) {
         const op = ops[i];

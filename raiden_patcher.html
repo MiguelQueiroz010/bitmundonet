@@ -256,6 +256,13 @@
             transition: border-color 0.25s, background 0.25s;
             background: rgba(0,10,30,0.4);
         }
+        label.rp-drop-zone { display: block; position: relative; }
+        label.rp-drop-zone:focus-within { outline: 2px solid #3af; outline-offset: 3px; }
+        .rp-drop-zone > .rp-file-input {
+            display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+            opacity: 0; cursor: pointer; margin: 0; z-index: 1;
+        }
+        .rp-drop-zone > span { display: block; }
         .rp-drop-zone:hover {
             border-color: #3af;
             background: rgba(51,170,255,0.04);
@@ -731,13 +738,17 @@
         @media (prefers-reduced-motion: reduce) { #miniBolt { animation: none; } #ringPath { transition: none; } }
         #statusMsg { font-size: 0.7rem; color: #8fb8d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         #isoReadyText { display: none; font-size: 0.72rem; color: #0f8; line-height: 1.4; }
-        #btn-close-anim {
+        #btn-save-iso, #btn-close-anim {
             display: none; grid-column: 1 / -1; margin-top: 0.7rem; padding: 0.55rem 0.8rem; cursor: pointer;
             font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em;
             background: rgba(51,170,255,0.08); border: 1px solid rgba(51,170,255,0.3); border-radius: 8px; color: #8fb8d8;
             opacity: 0; pointer-events: none; transition: opacity 0.3s;
         }
-        #btn-close-anim:hover { border-color: #3af; color: #3af; }
+        #btn-save-iso:not([hidden]) {
+            display: block; opacity: 1; pointer-events: auto; color: #fff;
+            background: #07598c; border-color: #3af; font-size: 0.9rem;
+        }
+        #btn-save-iso:hover, #btn-close-anim:hover { border-color: #3af; color: #3af; }
         #anim-overlay.done #ringPath { stroke: #0f8; }
         #anim-overlay.done #miniBolt { animation: none; }
         #anim-overlay.done #statusMsg { display: none; }
@@ -824,16 +835,17 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
                 <span class="rp-card-title">Selecionar ISO Base</span>
             </div>
 
-            <div class="rp-drop-zone" id="btn-select-iso">
+            <label class="rp-drop-zone" id="btn-select-iso" for="file-iso">
+                <input class="rp-file-input" id="file-iso" type="file" aria-label="Selecionar ISO Base" accept=".iso,.bin,.img,.raw">
                 <svg class="rp-drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                     <polyline points="14 2 14 8 20 8"/>
                     <circle cx="12" cy="13" r="3"/>
                 </svg>
-                <div class="rp-drop-text">Selecionar ISO Base</div>
-                <div class="rp-drop-sub">Formato: .iso / .bin / dump raw de PS2</div>
-                <div class="rp-drop-filename" id="label-iso" style="display:none;"></div>
-            </div>
+                <span class="rp-drop-text">Selecionar ISO Base</span>
+                <span class="rp-drop-sub">Formato: .iso / .bin / dump raw de PS2</span>
+                <span class="rp-drop-filename" id="label-iso" style="display:none;"></span>
+            </label>
 
             <!-- MD5 Progress -->
             <div class="rp-md5-area" id="md5-area">
@@ -852,15 +864,16 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
                 <span class="rp-card-title">Selecionar Arquivo de Patch (.RPT)</span>
             </div>
 
-            <div class="rp-drop-zone" id="btn-select-patch">
+            <label class="rp-drop-zone" id="btn-select-patch" for="file-patch">
+                <input class="rp-file-input" id="file-patch" type="file" aria-label="Selecionar Patch" accept=".rpt,.xml" disabled>
                 <svg class="rp-drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                 </svg>
-                <div class="rp-drop-text">Selecionar Patch (.RPT)</div>
-                <div class="rp-drop-sub">Arquivo de patch Raiden (.rpt) — só são aplicadas alterações; o jogo original vem da sua ISO</div>
-                <div class="rp-drop-filename" id="label-patch" style="display:none;"></div>
-            </div>
+                <span class="rp-drop-text">Selecionar Patch (.RPT)</span>
+                <span class="rp-drop-sub">Arquivo de patch Raiden (.rpt) — só são aplicadas alterações; o jogo original vem da sua ISO</span>
+                <span class="rp-drop-filename" id="label-patch" style="display:none;"></span>
+            </label>
 
             <!-- Resumo do Patch -->
             <div class="rp-summary" id="patch-summary">
@@ -871,7 +884,7 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
                 <div id="md5-match-badge" style="margin-top:0.8rem;"></div>
                 <label class="rp-consent" id="wrap-skip-credits" style="display:none; margin-top:0.8rem;">
                     <input type="checkbox" id="chk-skip-credits">
-                    <span>Aplicar só o patch (delta/substituição dos arquivos do jogo) — não adicionar a tela de créditos/mídia nem o executável extra que o patch traz para isso. Use quando o jogo faz checagem de hash/posição dos arquivos e não pode ter nada incluído além do próprio patch.</span>
+                    <span>Aplicar apenas os arquivos do jogo, sem créditos, mídia ou verificação de setores na inicialização.</span>
                 </label>
             </div>
         </div>
@@ -991,6 +1004,45 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
                 </div>
             </details>
 
+            <!-- Trava MIPS por verificação de setor (injetada direto no ELF do jogo) -->
+            <details class="rp-cr-extra" id="cr-guard-box">
+                <summary>🛡️ Trava MIPS por setor (anti-adulteração / anti-revenda)</summary>
+                <p class="rp-cr-hint">O ELF de inicialização confere os hashes SHA-256 antes de iniciar o jogo. Se uma região protegida for alterada, a inicialização para e exibe um aviso.</p>
+                <div id="cr-guard-template-status" class="rp-cr-warn" style="display:none;"></div>
+                <label class="rp-consent" style="margin-bottom:0.8rem;">
+                    <input type="checkbox" id="cr-guard-enabled">
+                    <span>Incluir trava MIPS por verificação de setor no patch <code>.RPT</code></span>
+                </label>
+                <div class="rp-radio-row">
+                    <label><input type="checkbox" id="cr-guard-pvd" checked> Setor 16 (ISO9660 PVD)</label>
+                    <label><input type="checkbox" id="cr-guard-udf" checked> Setor 32 (UDF PVD)</label>
+                    <label><input type="checkbox" id="cr-guard-cnf"> SYSTEM.CNF</label>
+                </div>
+                <div class="rp-field-row">
+                    <div class="rp-field"><label for="cr-guard-sectors">Setores extras (opcional, LBA:qtd)</label><input class="rp-input" id="cr-guard-sectors" placeholder="Ex.: 256:1, 300:2" autocomplete="off" spellcheck="false"></div>
+                    <div class="rp-field"><label for="cr-guard-files">Arquivos extras na raiz (opcional)</label><input class="rp-input" id="cr-guard-files" placeholder="Ex.: IOPRP300.IMG" autocomplete="off" spellcheck="false"></div>
+                </div>
+                <div class="rp-field-row">
+                    <div class="rp-field"><label for="cr-guard-hook">Endereço MIPS do hook (opcional — vazio = e_entry)</label><input class="rp-input" id="cr-guard-hook" placeholder="Ex.: 0x00100000" autocomplete="off" spellcheck="false"></div>
+                    <div class="rp-field"><label for="cr-guard-failtext">Mensagem de aviso se adulterada (Latin-1, até 255 bytes)</label><input class="rp-input" id="cr-guard-failtext" placeholder="Ex.: ISO modificada ou revendida sem creditos!" autocomplete="off"></div>
+                </div>
+                <div class="rp-drop-zone" id="btn-cr-guard-media" style="margin-bottom:0.8rem;">
+                    <div class="rp-drop-text">Logo / imagem de aviso de adulteração (opcional)</div>
+                    <div class="rp-drop-sub">PNG ou JPG — ajustada para 640×448 e exibida antes de travar caso algum setor mude</div>
+                    <div class="rp-drop-filename" id="cr-guard-media-label" style="display:none;"></div>
+                </div>
+                <div id="cr-guard-err" class="rp-cr-warn" style="display:none;"></div>
+                <div style="border-top:1px solid var(--rp-border);padding-top:0.8rem;margin-top:0.8rem;">
+                    <p class="rp-cr-hint" style="margin-bottom:0.6rem;">Ou aplique esta trava diretamente em uma <b>cópia de uma ISO local</b> (sem gerar patch .RPT):</p>
+                    <div class="rp-drop-zone" id="btn-cr-guard-iso">
+                        <div class="rp-drop-text">Selecionar ISO local para travar por setor</div>
+                        <div class="rp-drop-filename" id="cr-guard-iso-label" style="display:none;"></div>
+                    </div>
+                    <button id="btn-cr-guard-apply" class="rp-btn-apply" type="button" disabled style="margin-top:0.6rem;">🛡️ Aplicar trava MIPS na ISO</button>
+                    <div id="cr-guard-status" class="rp-cr-status" style="display:none;"></div>
+                </div>
+            </details>
+
             <!-- Ferramentas avulsas: trava com senha de uma ISO -->
             <details class="rp-cr-extra" id="cr-lock-box">
                 <summary>🔒 Ferramentas de ISO: travar / destravar com senha</summary>
@@ -1093,6 +1145,7 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
           <div id="statusTitle"><span id="miniBolt">⚡</span><span id="statusTitleText">APLICANDO PATCH</span></div>
           <div id="statusMsg">Iniciando...</div>
           <div id="isoReadyText">ISO gerada e gravada com sucesso!</div>
+          <button id="btn-save-iso" type="button" hidden>Salvar ISO…</button>
           <button id="btn-close-anim" type="button">✖ Fechar</button>
         </div>
     </div>
@@ -1114,8 +1167,16 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
     </footer>
 
     <!-- Scripts -->
-    <script type="module" src="/scripts/navbar_auth.js"></script>
-    <script type="module" src="/scripts/raiden_patcher.js"></script>
+    <script>
+        import('/scripts/raiden_patcher.js').catch(error => {
+            console.error('Falha ao carregar o aplicador', error);
+            const message = document.getElementById('label-iso');
+            message.style.display = 'block';
+            message.setAttribute('role', 'alert');
+            message.textContent = 'O aplicador não carregou. Recarregue a página com Ctrl+F5.';
+        });
+    </script>
+    <script type="module" async src="/scripts/navbar_auth.js"></script>
     <script type="module" src="/scripts/raiden_creator.js"></script>
     <script src="/scripts/tool_back_button.js"></script>
     <script>

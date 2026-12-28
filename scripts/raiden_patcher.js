@@ -14,18 +14,19 @@ import { RPT_PASSWORD } from './IUP/rpt_config.js';   // senha compartilhada com
 const MAX_MANIFEST_BYTES = 4 * 1024 * 1024;   // XML de metadados + operações
 const MAX_ENTRIES        = 20000;             // arquivos dentro do .rpt
 
-import { decryptBytes, decryptFileToHandle } from "./IUP/crypto_stuff.js";
+import { decryptBytes, decryptPrefixBytes, createDecryptStream, decryptFileToHandle } from "./IUP/crypto_stuff.js";
 import { ISO9660 } from './IUP/iso9660.js';
 import { normalizeOps, applyOps, cleanupWorkDir, createPayloadFile, parseRelPath, RPT_PAYLOAD_PREFIX, LIMITS } from './IUP/rpt_ops.js';
 import { sha256Blob } from './IUP/rpt_sha256.js';
 import * as ISOMETA from './raiden_isometa.js';   // metadados do PVD / wrapper de créditos (pós-processamento)
+import * as GUARD from './raiden_mips_guard.js';   // trava MIPS por verificação de setor direto no ELF do jogo
 
 // ═══════════════════════════════════════════════════════
 // ESTADO GLOBAL
 // ═══════════════════════════════════════════════════════
 
-let isoFileHandle   = null;
-let patchFileHandle = null;
+const isoInput = document.getElementById('file-iso');
+const patchInput = document.getElementById('file-patch');
 let isoFile         = null;
 let patchFile       = null;
 let debugDirHandle  = null;
@@ -132,22 +133,14 @@ function unlockCard(card) {
 // SELEÇÃO DE ISO
 // ═══════════════════════════════════════════════════════
 
-btnSelectIso.addEventListener('click', async () => {
-    try {
-        const [handle] = await window.showOpenFilePicker({ multiple: false });
-        isoFileHandle = handle;
-        isoFile       = await isoFileHandle.getFile();
-
-        labelIso.textContent = isoFile.name;
-        labelIso.style.display = 'block';
-        btnSelectIso.classList.add('loaded');
-
-        // Iniciar MD5 em background imediatamente
-        startMD5Worker(isoFile);
-    } catch (e) {
-        if (e.name !== 'AbortError') console.error("Erro ao abrir ISO:", e);
-    }
-});
+function selectIso(file) {
+    isoFile = file;
+    labelIso.textContent = file.name;
+    labelIso.style.display = 'block';
+    btnSelectIso.classList.add('loaded');
+    patchInput.disabled = false;
+    startMD5Worker(file);
+}
 
 // ═══════════════════════════════════════════════════════
 // MD5 WORKER
@@ -212,26 +205,14 @@ function startMD5Worker(file) {
 // SELEÇÃO DE PATCH
 // ═══════════════════════════════════════════════════════
 
-btnSelectPatch.addEventListener('click', async () => {
-    try {
-        const [handle] = await window.showOpenFilePicker({
-            types: [{ description: 'Patch Raiden (.rpt, .xml)', accept: { 'application/octet-stream': ['.rpt', '.xml'] } }],
-            multiple: false
-        });
-        patchFileHandle = handle;
-        patchFile       = await patchFileHandle.getFile();
-
-        labelPatch.textContent = patchFile.name;
-        labelPatch.style.display = 'block';
-        btnSelectPatch.classList.add('loaded');
-
-        // Descriptografar e ler metadados em background
-        await loadPatchMetadata(patchFile);
-        checkReady();
-    } catch (e) {
-        if (e.name !== 'AbortError') console.error("Erro ao abrir patch:", e);
-    }
-});
+async function selectPatch(file) {
+    patchFile = file;
+    labelPatch.textContent = file.name;
+    labelPatch.style.display = 'block';
+    btnSelectPatch.classList.add('loaded');
+    await loadPatchMetadata(file);
+    checkReady();
+}
 
 // ═══════════════════════════════════════════════════════
 // LEITURA DE METADADOS DO PATCH
@@ -283,22 +264,31 @@ async function loadPatchMetadata(file) {
         patchSummary.classList.add('visible');
         summaryGrid.innerHTML = `<span class="rp-sum-key" style="grid-column:1/-1;color:var(--rp-text-dim);font-style:italic;">⏳ Lendo patch...</span>`;
 
-        // AES-CBC exige blocos de 16 bytes; lemos só o início (manifesto) e alinhamos ao bloco.
-        const MAX_HEADER  = Math.min(file.size, MAX_MANIFEST_BYTES + 4096);
-        const alignedSize = Math.floor(MAX_HEADER / 16) * 16;
-        const encBytes = new Uint8Array(await file.slice(0, alignedSize).arrayBuffer());
-
-        let decBytes;
-        try {
-            decBytes = await decryptBytes(RPT_PASSWORD, encBytes);
-        } catch (e) {
-            console.warn("Não foi possível descriptografar o patch para ler metadados.", e);
-            patchSummary.classList.remove('visible');
-            return;
+        // Lê apenas os primeiros 64 KB (expandindo até 4 MB se o XML for grande) com WebCrypto nativo: preview instantâneo!
+        const steps = [64 * 1024, 512 * 1024, MAX_MANIFEST_BYTES + 4096];
+        let decBytes = null;
+        let xmlEnd = -1;
+        let magic = '';
+        for (const maxHdr of steps) {
+            const takeLen = Math.min(file.size, maxHdr);
+            const isWhole = takeLen >= file.size;
+            const alignedSize = Math.floor(takeLen / 16) * 16;
+            const encBytes = new Uint8Array(await file.slice(0, alignedSize).arrayBuffer());
+            try {
+                decBytes = await decryptPrefixBytes(RPT_PASSWORD, encBytes, isWhole);
+            } catch (e) {
+                console.warn("Não foi possível descriptografar o patch para ler metadados.", e);
+                patchSummary.classList.remove('visible');
+                return;
+            }
+            magic = new TextDecoder().decode(decBytes.slice(0, 4));
+            if (magic !== 'RPTP') break;
+            xmlEnd = 6;
+            while (xmlEnd < decBytes.length && decBytes[xmlEnd] !== 0) xmlEnd++;
+            if (xmlEnd < decBytes.length || isWhole) break;
         }
 
         // Verificar magic RPTP (primeiros 4 bytes após descriptografia)
-        const magic = new TextDecoder().decode(decBytes.slice(0, 4));
         if (magic !== 'RPTP') {
             patchMeta = { invalid: 'Formato inválido — não é um patch RPT válido.' };
             summaryGrid.innerHTML = `<span class="rp-sum-key" style="grid-column:1/-1;color:var(--rp-red);">❌ ${escHtml(patchMeta.invalid)}</span>`;
@@ -307,8 +297,6 @@ async function loadPatchMetadata(file) {
 
         // Estrutura: [4 magic][2 reservado][XML string][0x00][arquivos...]
         const xmlStart = 6;
-        let xmlEnd = xmlStart;
-        while (xmlEnd < decBytes.length && decBytes[xmlEnd] !== 0) xmlEnd++;
         if (xmlEnd >= decBytes.length || xmlEnd - xmlStart > MAX_MANIFEST_BYTES)
             throw new Error('Manifesto do patch ausente ou grande demais.');
 
@@ -324,12 +312,12 @@ async function loadPatchMetadata(file) {
     }
 }
 
-// Seções opcionais do manifesto aplicadas DEPOIS que a ISO é reconstruída (<IsoMeta>, <Credits>, <Media>).
+// Seções opcionais do manifesto aplicadas durante a montagem da ISO (<IsoMeta>, <Credits>, <Media>, <FailMedia>, <SectorGuard>).
 // O manifesto vem do patch (não confiável): tudo é validado aqui, antes de qualquer gravação.
 const MEDIA_MAX_BYTES = 64 * 1048576;
 function parsePostSections(xmlStr) {
-    const post = { isoMeta: null, credits: null, failText: null, media: null };
-    if (!/<(IsoMeta|Credits|FailText|Media)[\s>\/]/.test(xmlStr)) return post;
+    const post = { isoMeta: null, credits: null, failText: null, media: null, failMedia: null, sectorGuard: null };
+    if (!/<(IsoMeta|Credits|FailText|Media|FailMedia|SectorGuard)[\s>\/]/.test(xmlStr)) return post;
     const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
     if (doc.querySelector('parsererror')) throw new Error('O manifesto XML do patch está malformado.');
 
@@ -364,63 +352,54 @@ function parsePostSections(xmlStr) {
         if (text) post.failText = text;
     }
 
-    const md = doc.querySelector('RPT > Media');
-    if (md) {
-        const a = (n) => md.getAttribute(n);
+    const parseMediaEl = (el, tagName) => {
+        if (!el) return null;
+        const a = (n) => el.getAttribute(n);
         const type = a('type');
-        if (type !== 'image' && type !== 'movie') throw new Error('Patch inválido: <Media type> deve ser "image" ou "movie".');
+        if (type !== 'image' && type !== 'movie') throw new Error(`Patch inválido: <${tagName} type> deve ser "image" ou "movie".`);
         const payload = a('payload') || '';
-        if (!payload.startsWith(RPT_PAYLOAD_PREFIX)) throw new Error('Patch inválido: <Media payload> fora de __rpt/.');
-        const parts = parseRelPath(payload.slice(RPT_PAYLOAD_PREFIX.length), 'payload da mídia');
-        if (parts.length !== 1) throw new Error('Patch inválido: payload da mídia deve ser um arquivo na raiz de __rpt/.');
+        if (!payload.startsWith(RPT_PAYLOAD_PREFIX)) throw new Error(`Patch inválido: <${tagName} payload> fora de __rpt/.`);
+        const parts = parseRelPath(payload.slice(RPT_PAYLOAD_PREFIX.length), `payload de ${tagName}`);
+        if (parts.length !== 1) throw new Error(`Patch inválido: payload de ${tagName} deve ser um arquivo na raiz de __rpt/.`);
         const size = Number(a('size')), width = Number(a('width') || 0), height = Number(a('height') || 0), durationSec = Number(a('durationSec') || 0);
         if (!Number.isInteger(size) || size <= 0 || size > MEDIA_MAX_BYTES) throw new Error(`Patch inválido: mídia fora do limite (máx. ${MEDIA_MAX_BYTES / 1048576} MB).`);
-        if (!/^[0-9a-f]{64}$/i.test(a('sha256') || '')) throw new Error('Patch inválido: <Media sha256> ausente ou malformado.');
+        if (!/^[0-9a-f]{64}$/i.test(a('sha256') || '')) throw new Error(`Patch inválido: <${tagName} sha256> ausente ou malformado.`);
         if (!Number.isInteger(durationSec) || durationSec < 0 || durationSec > 3600) throw new Error('Patch inválido: duração da mídia.');
         if (type === 'image') {
             if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 1024 || height > 1024) throw new Error('Patch inválido: resolução da imagem.');
             if (size !== width * height * 4) throw new Error('Patch inválido: tamanho da imagem não bate com largura × altura × 4 (RGBA32).');
         }
-        post.media = { type, payloadName: parts[0], size, sha256: a('sha256').toLowerCase(), width, height, durationSec };
+        return { type, payloadName: parts[0], size, sha256: a('sha256').toLowerCase(), width, height, durationSec };
+    };
+
+    post.media = parseMediaEl(doc.querySelector('RPT > Media'), 'Media');
+    post.failMedia = parseMediaEl(doc.querySelector('RPT > FailMedia'), 'FailMedia');
+
+    const sg = doc.querySelector('RPT > SectorGuard');
+    if (sg && sg.getAttribute('enabled') !== '0') {
+        const a = (n) => (sg.getAttribute(n) || '').trim();
+        const hookAddr = a('hookAddr');
+        if (hookAddr && !/^0x[0-9a-f]{1,8}$/i.test(hookAddr)) throw new Error('Patch inválido: <SectorGuard hookAddr> deve ser hexadecimal (ex.: 0x00100000).');
+        const extraSectors = a('extraSectors');
+        if (extraSectors && !/^\s*(?:0x[0-9a-f]+|\d+)(?:\s*:\s*\d+)?(?:\s*,\s*(?:0x[0-9a-f]+|\d+)(?:\s*:\s*\d+)?)*\s*$/i.test(extraSectors)) {
+            throw new Error('Patch inválido: <SectorGuard extraSectors> malformado (use LBA:setores separados por vírgula).');
+        }
+        post.sectorGuard = {
+            enabled: true,
+            hookAddr: hookAddr || '',
+            checkPvd: a('checkPvd') !== '0' && sg.hasAttribute('checkPvd'),
+            checkUdfPvd: a('checkUdfPvd') !== '0' && sg.hasAttribute('checkUdfPvd'),
+            checkSystemCnf: a('checkSystemCnf') !== '0' && sg.hasAttribute('checkSystemCnf'),
+            extraSectors,
+            extraFiles: a('extraFiles'),
+            mode: a('mode') || 'auto',
+        };
     }
     return post;
 }
 
-// Aplica metadados / créditos no arquivo .iso JÁ gravado (a reconstrução muda os LBAs, então isso só pode rodar depois).
-// Devolve avisos não-fatais; lança erro se algo estiver errado (o chamador decide o que fazer com a ISO já pronta).
-async function applyPostProcess({ saveHandle, post, tmpDir }) {
-    const notes = [];
-    const file = await saveHandle.getFile();
-    const r = ISOMETA.blobReader(file);
-    const patches = [], appends = [];
-
-    if (post.isoMeta) {
-        const res = await ISOMETA.buildMetaPatches(r, post.isoMeta);
-        patches.push(...res.patches); notes.push(...res.warnings);
-    }
-
-    if (post.credits !== null || post.failText !== null || post.media) {
-        const tpl = await ISOMETA.fetchWrapperTemplate();
-        if (!tpl) {
-            notes.push('Este patch pede uma tela de créditos, mas o wrapper (raiden_wrapper.elf) não está disponível neste site; os créditos foram ignorados e a ISO mantém o boot original.');
-        } else {
-            const opts = {};
-            if (post.credits !== null) opts.credits = post.credits;
-            if (post.failText !== null) opts.failText = post.failText;
-            if (post.media) {
-                const opsDir = await tmpDir.getDirectoryHandle('patch_ops');
-                const mf = await (await opsDir.getFileHandle(post.media.payloadName)).getFile();
-                if (mf.size !== post.media.size) throw new Error('A mídia de abertura do patch está incompleta.');
-                if ((await sha256Blob(mf)).toLowerCase() !== post.media.sha256) throw new Error('A mídia de abertura do patch está corrompida (SHA-256 não confere).');
-                opts.media = { type: post.media.type, data: new Uint8Array(await mf.arrayBuffer()), width: post.media.width, height: post.media.height, durationSec: post.media.durationSec };
-            }
-            const res = await ISOMETA.buildCreditsWrapperPatches(r, tpl, opts);
-            patches.push(...res.patches); appends.push(...res.appends);
-        }
-    }
-
-    if (patches.length || appends.length) await ISOMETA.applyPatchesAndAppendsInPlace(saveHandle, patches, appends);
-    return notes;
+function needsBoot(post) {
+    return !!(post && (post.credits != null || post.failText != null || post.media || post.failMedia || post.sectorGuard));
 }
 
 function renderPatchSummary() {
@@ -457,13 +436,15 @@ function renderPatchSummary() {
             </div>`;
     }
 
-    // Pós-processamento incluído no patch (metadados da ISO / tela de créditos)
+    // Pós-processamento incluído no patch (metadados da ISO / tela de créditos / trava MIPS)
     const po = patchMeta.post;
-    if (po && (po.isoMeta || po.credits !== null || po.failText !== null || po.media)) {
+    if (po && (po.isoMeta || po.credits !== null || po.failText !== null || po.media || po.failMedia || po.sectorGuard)) {
         const parts = [];
         if (po.isoMeta) parts.push(`metadados da ISO${po.isoMeta.volumeId !== undefined ? ` (volume “${po.isoMeta.volumeId.trim()}”)` : ''}`);
+        if (needsBoot(po)) parts.push(po.sectorGuard ? 'verificação de setor' : 'SHA-256 do ELF e dos setores 16 e 32');
         if (po.credits !== null) parts.push('créditos');
         if (po.media) parts.push(po.media.type === 'movie' ? 'vídeo de abertura' : 'imagem de abertura');
+        if (po.failMedia) parts.push('logo de aviso');
         html += `
             <div class="rp-md5-target-row">
                 <span class="rp-md5-target-label">TAMBÉM APLICA</span>
@@ -471,10 +452,8 @@ function renderPatchSummary() {
             </div>`;
     }
 
-    // O wrapper de créditos/mídia (RAIDEN.ELF) só existe se o patch trouxer <Credits>/<FailText>/<Media>;
-    // <IsoMeta> sozinho é só texto no PVD e não entra nessa opção. Some/reseta quando o patch não tem isso.
     if (wrapSkipCredits) {
-        const hasWrapper = !!(po && (po.credits !== null || po.failText !== null || po.media));
+        const hasWrapper = needsBoot(po);
         wrapSkipCredits.style.display = hasWrapper ? '' : 'none';
         if (!hasWrapper && chkSkipCredits) chkSkipCredits.checked = false;
     }
@@ -524,6 +503,7 @@ function updateMd5CompatBadge() {
 // CHECK READY
 // ═══════════════════════════════════════════════════════
 
+let applyingPatch = false;
 function checkReady() {
     if (!isoFile) return;
     if (!patchFile) return;
@@ -533,7 +513,7 @@ function checkReady() {
     const invalid = !!patchMeta?.invalid;
     // Sem a caixa de declaração no HTML (página antiga em cache) o botão permanece bloqueado.
     const consent = !!chkLegal && chkLegal.checked;
-    btnApplyPatch.disabled = invalid || !consent;
+    btnApplyPatch.disabled = applyingPatch || invalid || !consent;
     btnApplyPatch.classList.toggle('rp-pulse', !btnApplyPatch.disabled);
 
     const sizeTotal   = isoFile.size + patchFile.size;
@@ -551,7 +531,28 @@ if (chkLegal) chkLegal.addEventListener('change', () => checkReady());
 // APLICAR PATCH
 // ═══════════════════════════════════════════════════════
 
+async function choosePatchedIso(suggestedName) {
+    // O seletor precisa de um clique recente depois da aplicação dos deltas.
+    const save = document.getElementById('btn-save-iso');
+    _el('statusTitleText').textContent = 'PRONTO PARA SALVAR';
+    setStatusText('Escolha onde salvar a ISO.');
+    save.hidden = false;
+    save.focus();
+    try {
+        await new Promise(resolve => save.addEventListener('click', resolve, { once: true }));
+        save.hidden = true;
+        return await window.showSaveFilePicker({
+            suggestedName,
+            types: [{ description: 'ISO File', accept: { 'application/octet-stream': ['.iso'] } }]
+        });
+    } finally {
+        save.hidden = true;
+        _el('statusTitleText').textContent = 'GERANDO ISO';
+    }
+}
+
 btnApplyPatch.addEventListener('click', async () => {
+    if (applyingPatch) return;
     if (!isoFile || !patchFile) return;
     if (patchMeta?.invalid) { showErrorBanner(patchMeta.invalid); return; }
     if (!chkLegal || !chkLegal.checked) return;
@@ -565,33 +566,30 @@ btnApplyPatch.addEventListener('click', async () => {
         }
     }
 
+    applyingPatch = true;
+    isoInput.disabled = patchInput.disabled = true;
+    checkReady();
     let writableStream = null;
     try {
+        if (!(ISO9660.HOOKS_VERSION >= 4) || !document.getElementById('btn-save-iso'))
+            throw new Error('Aplicador desatualizado. Recarregue a página com Ctrl+F5.');
         const suggestedName = patchMeta?.gameName && patchMeta.gameName !== 'N/A'
             ? `${patchMeta.gameName.replace(/[^a-zA-Z0-9_\- ]/g,'_')}_Patched.iso`
             : 'Patched_Raiden.iso';
 
-        const saveHandle = await window.showSaveFilePicker({
-            suggestedName,
-            types: [{ description: 'ISO File', accept: { 'application/octet-stream': ['.iso'] } }]
-        });
-
-        // Os arquivos temporários ficam numa SUBPASTA própria ("raiden_tmp_…") criada e apagada pelo patcher;
-        // nada que já exista na pasta escolhida é tocado.
-        showInfoBanner('📁 Selecione uma PASTA com espaço livre. Será criada uma subpasta temporária, apagada ao terminar.');
-        const workDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-        hideInfoBanner();
-
-        animOverlay.style.display = 'block';
         startAnim();
+        if (!navigator.storage?.getDirectory)
+            throw new Error('Este navegador não oferece armazenamento temporário privado. Abra o aplicador no Chrome ou Edge em HTTPS ou localhost.');
+        const workDirHandle = await navigator.storage.getDirectory();
 
-        writableStream = await saveHandle.createWritable();
         let success = false;
         try {
-            await executeStreamingPatch(isoFile, patchFile, writableStream, workDirHandle, {
-                keepTemp: !!(chkDebugMode && chkDebugMode.checked),
+            await executeStreamingPatch(isoFile, patchFile, async () => {
+                const handle = await choosePatchedIso(suggestedName);
+                writableStream = await handle.createWritable();
+                return writableStream;
+            }, workDirHandle, {
                 skipCredits: !!(chkSkipCredits && chkSkipCredits.checked),
-                saveHandle,
             });
             success = true;
         } finally {
@@ -605,9 +603,13 @@ btnApplyPatch.addEventListener('click', async () => {
         if (e.name !== 'AbortError') {
             console.error("Erro ao aplicar patch:", e);
             showErrorBanner(e.name === 'QuotaExceededError'
-                ? 'Sem espaço em disco suficiente. Libere espaço ou escolha outra pasta e tente de novo.'
+                ? 'Espaço insuficiente para a ISO ou para os arquivos temporários do navegador.'
                 : (e.message || 'Falha ao aplicar o patch.'));
         }
+    } finally {
+        applyingPatch = false;
+        isoInput.disabled = patchInput.disabled = false;
+        checkReady();
     }
 });
 
@@ -761,81 +763,91 @@ if (btnApplyDebug) {
 // ALGORITMO DE STREAMING E PATCHING
 // ═══════════════════════════════════════════════════════
 
-async function executeStreamingPatch(origIsoFile, patchFile, writableStream, workDirHandle, { keepTemp = false, saveHandle = null, skipCredits = false } = {}) {
-    // Subpasta exclusiva desta execução (evita misturar sobras de execuções anteriores e nunca apaga dados do usuário).
-    const tmpName = `raiden_tmp_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+async function loadMediaPayloadBytes(mediaMeta, tmpDir, payloadMap) {
+    if (!mediaMeta) return null;
+    let bytes;
+    if (payloadMap && payloadMap.has(mediaMeta.payloadName)) {
+        bytes = payloadMap.get(mediaMeta.payloadName);
+    } else {
+        const opsDir = await tmpDir.getDirectoryHandle('patch_ops');
+        const mf = await (await opsDir.getFileHandle(mediaMeta.payloadName)).getFile();
+        bytes = new Uint8Array(await mf.arrayBuffer());
+    }
+    if (bytes.length !== mediaMeta.size) throw new Error('A mídia do patch está incompleta.');
+    if ((await sha256Blob(new Blob([bytes]))).toLowerCase() !== mediaMeta.sha256) {
+        throw new Error('A mídia do patch está corrompida (SHA-256 não confere).');
+    }
+    return bytes;
+}
+
+async function executeStreamingPatch(origIsoFile, patchFile, openOutput, workDirHandle, { skipCredits = false } = {}) {
+    const tmpName = 'raiden_tmp_' + crypto.randomUUID();
     const tmpDir  = await workDirHandle.getDirectoryHandle(tmpName, { create: true });
 
     try {
-        updateStatusUI(1); setProgressUI(15);
+        updateStatusUI(1); setProgressUI(10);
 
-        // ── 1. Descriptografar o .RPT para a subpasta temporária ──────────────────
-        updateStatusUI(2); setProgressUI(20);
-        const patchDecHandle = await tmpDir.getFileHandle('patch_dec.bin', { create: true });
-        try {
-            await decryptFileToHandle(RPT_PASSWORD, patchFile, patchDecHandle, (progress) => {
-                setProgressUI(20 + progress * 10);
-            });
-        } catch (e) {
-            console.error("Falha na decriptação RPT.", e);
-            throw new Error("Não foi possível descriptografar o patch (.rpt): " + e.message);
-        }
-        setProgressUI(30);
-
-        // ── 2. Extrair arquivos (patch_files/) e conteúdos de operações (patch_ops/) ──
-        updateStatusUI(3); setProgressUI(30);
-        const { xml, entries } = await extractPatchPayload(patchDecHandle, tmpDir);
+        // ── 1+2. Descriptografar em memória (WebCrypto) + extrair payloads numa única passagem ──
+        updateStatusUI(2); setProgressUI(15);
+        const decStream = createDecryptStream(RPT_PASSWORD, patchFile, (progress) => {
+            setProgressUI(15 + progress * 20);
+        });
+        const { xml, entries, payloadMap } = await extractPatchPayload(decStream, tmpDir, { useRamPayloads: true });
         const { ops } = parseManifestXml(xml);
-        const post = parsePostSections(xml);   // valida <IsoMeta>/<Credits>/<Media> ANTES de gravar qualquer coisa
+        const post = parsePostSections(xml);
         if (skipCredits) {
-            // "Aplicar só o patch": nada de RAIDEN.ELF, tela de créditos ou mídia — só o delta/substituição dos
-            // arquivos do jogo. <IsoMeta> continua valendo (é só texto no PVD, não adiciona nem move arquivo).
             post.credits = null;
             post.failText = null;
             post.media = null;
+            post.failMedia = null;
+            post.sectorGuard = null;
         }
         console.log(`[RPT] ${entries.length} arquivo(s) no patch, ${ops.length} operação(ões).`);
 
-        // Cache antigo (service worker) pode servir um iso9660.js sem o gancho beforeBuild: nesse caso os deltas seriam
-        // ignorados em silêncio e a ISO sairia "ok" mas sem a tradução. Falha antes de gravar qualquer coisa.
-        if (ops.length && !(ISO9660.HOOKS_VERSION >= 1))
-            throw new Error('Módulos em cache desatualizados. Recarregue a página com Ctrl+F5 e tente novamente.');
+        let hooks = {};
+        if (needsBoot(post)) {
+            const { bootHooks } = await import('./raiden_boot.js');
+            const guard = post.sectorGuard && post.sectorGuard.mode !== 'wrapper'
+                ? await GUARD.fetchGuardTemplate() : null;
+            const loadMedia = async meta => meta
+                ? { ...meta, data: await loadMediaPayloadBytes(meta, tmpDir, payloadMap) }
+                : null;
+            hooks = bootHooks({
+                guard, wrapper: guard ? null : await ISOMETA.fetchWrapperTemplate(),
+                spec: post.sectorGuard,
+                credits: post.credits ?? undefined,
+                failText: post.failText ?? undefined,
+                media: await loadMedia(post.media),
+                failMedia: await loadMedia(post.failMedia),
+            });
+        }
 
-        // ── 3. Reconstrução ISO9660+UDF ───────────────────────────────────────────
-        // beforeBuild roda DEPOIS de copiar os arquivos originais da ISO do usuário e ANTES de gravar a ISO final:
-        // é aqui que delta/inject transformam o arquivo original, com verificação de SHA-256.
-        updateStatusUI(4); setProgressUI(40);
-        await ISO9660.PatchISO(origIsoFile, tmpDir, writableStream, {
-            onProgress: (status, progMsg) => {
-                console.log(progMsg);
+        updateStatusUI(4); setProgressUI(35);
+        await ISO9660.PatchISO(origIsoFile, tmpDir, openOutput, {
+            ...hooks,
+            isoMeta: post.isoMeta || null,
+            onProgress: (status, progMsg, fraction) => {
                 if (status === 2) updateStatusUI(3);
-                if (status === 4) updateStatusUI(4);
+                if (status === 4) {
+                    if (typeof fraction === 'number') {
+                        setProgressUI(50 + fraction * 48);
+                        setStatusText(progMsg);
+                    } else {
+                        setProgressUI(Math.min(96, animProgress + 2));
+                    }
+                }
                 if (status === 5) updateStatusUI(5);
-                setProgressUI(Math.min(95, animProgress + 3));
             },
             beforeBuild: async (patchDir) => {
                 if (!ops.length) return;
                 const payloadRoot = await tmpDir.getDirectoryHandle('patch_ops', { create: true });
                 const { report } = await applyOps({
-                    ops, filesRoot: patchDir, payloadRoot,
-                    onProgress: (f, msg) => { setProgressUI(Math.max(animProgress, 55 + f * 20)); setStatusText(msg); },
+                    ops, filesRoot: patchDir, payloadRoot, payloadMap,
+                    onProgress: (f, msg) => { setProgressUI(Math.max(animProgress, 36 + f * 14)); setStatusText(msg); },
                 });
                 console.log('[RPT] operações aplicadas e verificadas:', report);
             },
         });
-
-        // ── 4. Pós-processamento (metadados do PVD / créditos) no arquivo já gravado ─────
-        if (saveHandle && (post.isoMeta || post.credits !== null || post.failText !== null || post.media)) {
-            setProgressUI(Math.max(animProgress, 96)); setStatusText('Aplicando metadados e créditos…');
-            try {
-                const notes = await applyPostProcess({ saveHandle, post, tmpDir });
-                if (notes.length) showInfoBanner('ℹ️ ' + notes.join(' '));
-            } catch (e) {
-                // A ISO já está pronta e válida; só o toque final falhou. Não derruba o patch inteiro.
-                console.error('[RPT] pós-processamento falhou:', e);
-                showErrorBanner('ISO gerada, mas os metadados/créditos do patch não foram aplicados: ' + (e.message || e));
-            }
-        }
 
         setProgressUI(100);
         updateStatusUI(5);
@@ -845,8 +857,7 @@ async function executeStreamingPatch(origIsoFile, patchFile, writableStream, wor
             btnCloseAnim.style.opacity = '1';
         }, 2000);
     } finally {
-        // Apaga sempre (sucesso ou erro): senão ficam GBs de arquivos extraídos da ISO na pasta do usuário.
-        if (!keepTemp) await cleanupWorkDir(workDirHandle, [tmpName]);
+        await cleanupWorkDir(workDirHandle, [tmpName]);
     }
 }
 
@@ -911,29 +922,63 @@ class ByteStream {
         }
     }
     async copyTo(sink, n) {
+        const FLUSH_SZ = 4 * 1024 * 1024;
         let rem = n;
+        let outBuf = null, outPos = 0;
+        const flush = async () => {
+            if (outBuf && outPos > 0) {
+                await sink.write(outPos === outBuf.length ? outBuf : outBuf.subarray(0, outPos));
+                outPos = 0;
+            }
+        };
         while (rem > 0) {
             if (this.pos >= this.buf.length && !(await this._more())) throw new Error('Patch truncado: arquivo interno incompleto.');
             const k = Math.min(rem, this.buf.length - this.pos);
-            await sink.write(this.buf.slice(this.pos, this.pos + k));
-            this.pos += k; rem -= k;
+            const view = this.buf.subarray(this.pos, this.pos + k);
+            this.pos += k;
+            rem -= k;
+            if (k >= FLUSH_SZ) {
+                await flush();
+                await sink.write(view);
+            } else {
+                if (!outBuf) outBuf = new Uint8Array(Math.min(n, FLUSH_SZ));
+                if (outPos + k > outBuf.length) await flush();
+                outBuf.set(view, outPos);
+                outPos += k;
+            }
         }
+        await flush();
+    }
+    async readBytes(n) {
+        const out = new Uint8Array(n);
+        let written = 0;
+        while (written < n) {
+            if (this.pos >= this.buf.length && !(await this._more())) throw new Error('Patch truncado: arquivo interno incompleto.');
+            const k = Math.min(n - written, this.buf.length - this.pos);
+            out.set(this.buf.subarray(this.pos, this.pos + k), written);
+            this.pos += k;
+            written += k;
+        }
+        return out;
     }
     async release() { try { await this.r.cancel(); } catch (_) { /* já terminado */ } }
 }
 
 /**
- * Lê o .rpt já descriptografado e grava:
+ * Lê o .rpt já descriptografado (FileSystemFileHandle OU ReadableStream em memória) e grava:
  *   - entradas normais        → tmpDir/patch_files/<caminho>   (substituem arquivos da ISO — comportamento v1)
- *   - entradas "__rpt/..."    → tmpDir/patch_ops/<caminho>     (conteúdo de operações delta/replace do v2)
- * Todo caminho vindo do patch é validado (sem "..", sem caracteres de controle, profundidade limitada).
+ *   - entradas "__rpt/..."    → tmpDir/patch_ops/<caminho>     (ou payloadMap em RAM se useRamPayloads)
  */
-async function extractPatchPayload(patchDecHandle, tmpDir) {
+async function extractPatchPayload(source, tmpDir, { useRamPayloads = false } = {}) {
     const filesDir = await tmpDir.getDirectoryHandle('patch_files', { create: true });
     const opsDir   = await tmpDir.getDirectoryHandle('patch_ops',   { create: true });
-    const file = await patchDecHandle.getFile();
-    const bs = new ByteStream(file.stream());
+    const stream = source instanceof ReadableStream ? source : (await source.getFile()).stream();
+    const bs = new ByteStream(stream);
     const entries = [];
+    const payloadMap = useRamPayloads ? new Map() : null;
+    const RAM_ENTRY_MAX = 32 * 1024 * 1024;
+    const RAM_TOTAL_MAX = 128 * 1024 * 1024;
+    let ramUsed = 0;
     let xml = '';
 
     try {
@@ -957,21 +1002,27 @@ async function extractPatchPayload(patchDecHandle, tmpDir) {
             const isOp = norm.startsWith(RPT_PAYLOAD_PREFIX);
             const parts = parseRelPath(isOp ? norm.slice(RPT_PAYLOAD_PREFIX.length) : norm, 'arquivo do patch');
 
-            const fh = await createPayloadFile(isOp ? opsDir : filesDir, parts);
-            const writable = await fh.createWritable();
-            try {
-                await bs.copyTo(writable, size);
-                await writable.close();
-            } catch (e) {
-                try { await writable.abort(); } catch (_) { /* já fechado */ }
-                throw e;
+            if (isOp && payloadMap && size <= RAM_ENTRY_MAX && ramUsed + size <= RAM_TOTAL_MAX) {
+                const bytes = await bs.readBytes(size);
+                payloadMap.set(parts.join('/'), bytes);
+                ramUsed += size;
+            } else {
+                const fh = await createPayloadFile(isOp ? opsDir : filesDir, parts);
+                const writable = await fh.createWritable();
+                try {
+                    await bs.copyTo(writable, size);
+                    await writable.close();
+                } catch (e) {
+                    try { await writable.abort(); } catch (_) { /* já fechado */ }
+                    throw e;
+                }
             }
             entries.push(norm);
         }
     } finally {
         await bs.release();
     }
-    return { xml, entries };
+    return { xml, entries, payloadMap };
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1087,3 +1138,22 @@ function restartAnim() {
     _el('statusMsg').textContent = 'Iniciando...';
     btnCloseAnim.style.pointerEvents = ''; btnCloseAnim.style.opacity = '';
 }
+
+// O seletor nativo também pode ser usado enquanto os módulos ainda carregam.
+function bindFileInput(input, onFile) {
+    const receive = async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        input.value = ''; // permite escolher o mesmo arquivo após uma correção
+        try {
+            await onFile(file);
+        } catch (error) {
+            console.error('Erro ao selecionar arquivo', error);
+            showErrorBanner('Falha ao abrir ' + file.name + ' — ' + error.message);
+        }
+    };
+    input.addEventListener('change', receive);
+    if (input.files?.length) void receive();
+}
+bindFileInput(isoInput, selectIso);
+bindFileInput(patchInput, selectPatch);

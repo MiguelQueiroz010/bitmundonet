@@ -1,7 +1,7 @@
 /**
  * BitMundo Service Worker - Motor de Cache Offline Total para Ferramentas
  */
-const CACHE_NAME = 'bitmundo-tools-offline-v12';
+const CACHE_NAME = 'bitmundo-tools-offline-v21';
 
 // Recursos críticos da casca e ferramentas para pré-carregamento imediato
 const CORE_ASSETS = [
@@ -19,6 +19,7 @@ const CORE_ASSETS = [
   '/scripts/poll_widget.js',
   '/scripts/raiden_patcher.js',
   '/scripts/md5_worker.js',
+  '/scripts/patch_worker.js',
   '/scripts/IUP/crypto_stuff.js',
   '/scripts/IUP/iso9660.js',
   '/scripts/IUP/iso_vfs.js',
@@ -30,10 +31,14 @@ const CORE_ASSETS = [
   '/scripts/IUP/rpt_md5.js',
   '/scripts/IUP/rpt_config.js',
   '/scripts/IUP/rpt_builder.js',
+  '/scripts/IUP/rpt_analyzer.js',
   '/scripts/IUP/rpt_vcdiff_encoder.js',
   '/scripts/raiden_creator.js',
   '/scripts/raiden_isometa.js',
-  '/scripts/raiden_wrapper.elf',   // ainda pode não existir (precisa ser compilado com o PS2SDK): cache.add falha em silêncio
+  '/scripts/raiden_boot.js',
+  '/scripts/raiden_mips_guard.js',
+  '/scripts/raiden_wrapper.elf',
+  '/scripts/raiden_guard.elf',   // compilado via GitHub Actions (build-ps2-guard.yml): cache.add falha em silêncio se ausente
   '/scripts/hog_extractor.js',
   '/fav/site.webmanifest',
   '/fav/raiden_patcher.webmanifest',
@@ -88,6 +93,11 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+
+  // Na prévia local, carregue a página e seus módulos diretamente do servidor.
+  if (url.origin === self.location.origin &&
+      ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) &&
+      (url.pathname === '/raiden_patcher.html' || url.pathname.startsWith('/scripts/'))) return;
 
   // Ignorar requests que não sejam http/https (ex: chrome-extension://)
   if (!url.protocol.startsWith('http')) return;

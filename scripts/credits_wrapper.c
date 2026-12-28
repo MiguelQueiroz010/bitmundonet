@@ -139,12 +139,14 @@ static int verify_all(void) {
 /* ---------------- tempo / pad ---------------- */
 static void busy_wait(uint32_t units) { volatile uint32_t i; while (units--) for (i = 0; i < 300000; i++) ; } /* aproximado */
 
-static char padbuf[256] __attribute__((aligned(64)));
+/* PADMAN pode atualizar a área por DMA enquanto o jogo está sendo carregado.
+ * Mantenha-a fora dos PT_LOAD, ao lado do stub e dos argumentos. */
+#define PAD_AREA ((void *)0x01FD2000)
 static int pad_ready;
 static void pad_setup(void) {
     SifLoadModule("rom0:SIO2MAN", 0, NULL);
     SifLoadModule("rom0:PADMAN", 0, NULL);
-    if (padInit(0) == 1 && padPortOpen(0, 0, padbuf) == 1) pad_ready = 1;
+    if (padInit(0) == 1 && padPortOpen(0, 0, PAD_AREA) == 1) pad_ready = 1;
 }
 static int pad_pressed(void) {
     struct padButtonStatus b;
@@ -154,7 +156,14 @@ static int pad_pressed(void) {
 }
 static void wait_or_button(uint32_t tenths) { /* 0 = só botão */
     uint32_t t = 0;
-    for (;;) { if (pad_pressed()) return; busy_wait(8); t++; if (tenths && t >= tenths) return; }
+    /* Seis quadros por décimo garantem pelo menos o tempo pedido em NTSC e PAL.
+     * VSync usa o relógio real da imagem, inclusive em emuladores rápidos. */
+    for (;;) {
+        if (pad_pressed()) return;
+        for (unsigned frame = 0; frame < 6; frame++) graph_wait_vsync();
+        t++;
+        if (tenths && t >= tenths) return;
+    }
 }
 
 /* ---------------- telas de texto ---------------- */
@@ -197,7 +206,7 @@ static int show_image(void) {
         if (!read_sectors(g_media.lba + done / SECTOR, secs, sbuf)) return 0;
         uint32_t take = secs * SECTOR; if (take > left) take = left;
         uint32_t qw = take / 16; /* w*h*4 é múltiplo de 16 */
-        gifbuf[0].dw[0] = GIF_SET_TAG(qw, 0, 0, 0, GIF_FLG_IMAGE, 0); gifbuf[0].dw[1] = 0;
+        gifbuf[0].dw[0] = GIF_SET_TAG(qw, 1, 0, 0, GIF_FLG_IMAGE, 0); gifbuf[0].dw[1] = 0;
         gif_send(gifbuf, 1);
         gif_send(sbuf, qw);
         done += take;
@@ -217,7 +226,7 @@ typedef struct { uint32_t type, offset, vaddr, paddr, filesz, memsz, flags, alig
 extern int raiden_end_timer(void) __asm__("EndTimer");
 
 /* Executa a partir de STUB_ADDR (cópia de bytes desta função): desliga o timer, copia os segmentos
- * PT_LOAD para os endereços finais e salta para o entry. Sem globais (independente de posição); a única
+ * PT_LOAD para os endereços finais e passa o controle ao kernel via ExecPS2. Sem globais (independente de posição); a única
  * chamada é o `jal EndTimer` (alvo absoluto, ainda intacto neste ponto: roda ANTES da cópia).
  * entry/argv ficam em $16/$17 (callee-saved): o syscall FlushCache devolve valor em $v0 e pode sujar
  * os caller-saved, então não podem ficar em $2/$11. Syscall FlushCache (0x64) confirmado no libkernel. */
@@ -237,7 +246,22 @@ __attribute__((noinline)) static void stub_run(const uint8_t *elf, char **argv) 
     }
     register uint32_t entry __asm__("$16") = eh->entry; /* NÃO usar $2: o syscall devolve valor em $v0 */
     register char **av __asm__("$17") = argv;
-    __asm__ volatile("li $3, 0x64\n li $4, 0\n syscall\n li $3, 0x64\n li $4, 2\n syscall\n li $4, 1\n move $5, $17\n jr $16\n nop\n" : : "r"(entry), "r"(av) : "$2", "$3", "$4", "$5", "memory");
+    /* O crt0 do jogo obtém argc/argv via SetupThread. Um jr direto não inicia
+     * um novo programa. Aqui o trecho do libkernel do wrapper já foi sobrescrito,
+     * então usamos a syscall _ExecPS2(entry, gp, argc, argv) no próprio stub. */
+    __asm__ volatile(
+        ".set push\n .set noreorder\n"
+        /* ExecPS2 preserva a RAM. Limpe ELF_BUF antes de entregar o heap ao jogo. */
+        "lui $8, 0x0100\n lui $9, 0x01c0\n"
+        "2: sq $zero, 0($8)\n addiu $8, $8, 16\n bne $8, $9, 2b\n nop\n"
+        "li $3, 0x64\n li $4, 0\n syscall\n"
+        "li $3, 0x64\n li $4, 2\n syscall\n"
+        "move $4, $16\n move $5, $zero\n lw $6, 0($17)\n"
+        "move $7, $17\n sltu $6, $zero, $6\n"
+        "li $3, 7\n syscall\n"
+        "1: b 1b\n nop\n .set pop\n"
+        : : "r"(entry), "r"(av) : "$2", "$3", "$4", "$5", "$6", "$7", "$8", "$9", "memory");
+    __builtin_unreachable();
 }
 
 /* Lê SYSTEM.CNF (via sceCdSearchFile, no diretório ISO9660 que o patch NÃO altera) e extrai o
@@ -282,7 +306,7 @@ int main(void) {
 
     if (!verify_all()) fail_screen();
 
-    pad_setup();
+    if (g_media.type == MEDIA_IMAGE && !g_media.dur) pad_setup();
     if (g_cred.len) {
         char t[256]; memcpy(t, (const void *)g_cred.text, g_cred.len); t[g_cred.len] = 0;
         screen_text("CREDITOS", t);
@@ -291,6 +315,10 @@ int main(void) {
     if (g_media.type == MEDIA_IMAGE && show_image()) wait_or_button(g_media.dur * 10); /* dur=0 => só botão */
     /* type==2 (filme .PSS): não suportado (g_caps bit0 = 0); o JS bloqueia esse caso. */
 
+    if (pad_ready) {
+        padPortClose(0, 0);
+        padEnd();
+    }
     chainload();
     return 0;
 }

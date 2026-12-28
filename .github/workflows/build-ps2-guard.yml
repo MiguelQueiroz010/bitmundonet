@@ -1,0 +1,55 @@
+name: Compilar Guard MIPS (PS2SDK)
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_changes:
+        description: "Fazer commit de scripts/raiden_guard.elf e scripts/raiden_wrapper.elf no repositório?"
+        type: boolean
+        default: true
+
+jobs:
+  build-ps2:
+    runs-on: ubuntu-latest
+    container: ps2dev/ps2dev:latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compilar raiden_guard.elf e raiden_wrapper.elf
+        run: |
+          export PS2SDK=/usr/local/ps2dev/ps2sdk
+          export PATH="$PATH:/usr/local/ps2dev/ee/bin"
+          make -C scripts clean
+          make -C scripts all
+          make -C scripts guard
+          ls -lh scripts/raiden_wrapper.elf scripts/raiden_guard.elf
+          echo "=== Marcadores raiden_wrapper.elf ==="
+          mips64r5900el-ps2-elf-strings scripts/raiden_wrapper.elf | grep RAIDEN
+          echo "=== Marcadores raiden_guard.elf ==="
+          mips64r5900el-ps2-elf-strings scripts/raiden_guard.elf | grep RAIDEN
+          mips64r5900el-ps2-elf-readelf -h scripts/raiden_guard.elf
+          mips64r5900el-ps2-elf-readelf -l scripts/raiden_guard.elf
+
+      - name: Upload dos ELFs como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps2-raiden-elfs
+          path: |
+            scripts/raiden_guard.elf
+            scripts/raiden_wrapper.elf
+
+      - name: Commit no repositório (opcional)
+        if: ${{ inputs.commit_changes }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/raiden_guard.elf scripts/raiden_wrapper.elf
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração nos binários."
+          else
+            git commit -m "chore(ps2): compilar raiden_guard.elf e raiden_wrapper.elf via PS2SDK"
+            git push
+          fi

@@ -19,11 +19,14 @@ const B = 16;                              // tamanho do bloco de indexação
 const M = 0x01000193;                      // multiplicador do hash polinomial
 let MB = 1; for (let i = 0; i < B; i++) MB = Math.imul(MB, M);
 
+export const VCDIFF_HEADER = new Uint8Array([0xD6, 0xC3, 0xC4, 0x00, 0x00]);
+
 const DEFAULT_WINDOW = 4 * 1024 * 1024;
 const DEFAULT_REACH = 8 * 1024 * 1024;
 const LOCAL_AFTER = 32;                    // bytes sem acerto na diagonal antes de consultar um índice local
 const LOCAL_REACH = 128 * 1024;            // o índice local cobre o ponto atual ± 128 KB (inserção/remoção próximas)
 const FULL_AFTER = 16 * 1024;              // bytes sem NENHUM acerto antes de indexar o segmento inteiro
+const INPLACE_RATIO = 0.20;                // se <= 20% da janela diferir na diagonal, emite VCDIFF direto dos runs
 
 class ByteBuf {
     constructor(n = 1024) { this.a = new Uint8Array(n); this.n = 0; }
@@ -53,15 +56,34 @@ export function adler32(buf) {
 }
 
 function hashAt(a, p) {
-    let h = 0;
-    for (let k = 0; k < B; k++) h = (Math.imul(h, M) + a[p + k]) | 0;
-    return h;
+    let h = a[p];
+    h = (Math.imul(h, M) + a[p + 1]) | 0;
+    h = (Math.imul(h, M) + a[p + 2]) | 0;
+    h = (Math.imul(h, M) + a[p + 3]) | 0;
+    h = (Math.imul(h, M) + a[p + 4]) | 0;
+    h = (Math.imul(h, M) + a[p + 5]) | 0;
+    h = (Math.imul(h, M) + a[p + 6]) | 0;
+    h = (Math.imul(h, M) + a[p + 7]) | 0;
+    h = (Math.imul(h, M) + a[p + 8]) | 0;
+    h = (Math.imul(h, M) + a[p + 9]) | 0;
+    h = (Math.imul(h, M) + a[p + 10]) | 0;
+    h = (Math.imul(h, M) + a[p + 11]) | 0;
+    h = (Math.imul(h, M) + a[p + 12]) | 0;
+    h = (Math.imul(h, M) + a[p + 13]) | 0;
+    h = (Math.imul(h, M) + a[p + 14]) | 0;
+    return (Math.imul(h, M) + a[p + 15]) | 0;
 }
 
-const eq16 = (t, ti, s, si) => {
-    for (let k = 0; k < B; k++) if (t[ti + k] !== s[si + k]) return false;
-    return true;
-};
+const eq16 = (t, ti, s, si) => (
+    t[ti] === s[si] && t[ti + 15] === s[si + 15] &&
+    t[ti + 1] === s[si + 1] && t[ti + 2] === s[si + 2] &&
+    t[ti + 3] === s[si + 3] && t[ti + 4] === s[si + 4] &&
+    t[ti + 5] === s[si + 5] && t[ti + 6] === s[si + 6] &&
+    t[ti + 7] === s[si + 7] && t[ti + 8] === s[si + 8] &&
+    t[ti + 9] === s[si + 9] && t[ti + 10] === s[si + 10] &&
+    t[ti + 11] === s[si + 11] && t[ti + 12] === s[si + 12] &&
+    t[ti + 13] === s[si + 13] && t[ti + 14] === s[si + 14]
+);
 
 /** Quantos bytes seguidos são iguais a partir de t[ti] / s[si] (no máximo `max`). Compara de 4 em 4 quando alinhado. */
 function matchLen(t, ti, s, si, max, tw, sw) {
@@ -77,11 +99,180 @@ function matchLen(t, ti, s, si, max, tw, sw) {
 }
 
 /**
+ * Gera uma janela VCDIFF mínima (~20 bytes) que copia `len` bytes diretamente de `source[srcPos..srcPos+len)`.
+ * Usada para janelas 100% idênticas sem ler o segmento inteiro nem calcular Adler-32.
+ */
+export function encodeCopyOnlyWindow(srcPos, len) {
+    const inst = new ByteBuf(16);
+    const addr = new ByteBuf(16);
+    inst.byte(19); inst.varint(len); // COPY, tamanho explícito, modo SELF
+    addr.varint(0);                  // offset 0 relativo a srcPos
+
+    const head = new ByteBuf(32);
+    head.varint(len); head.byte(0);
+    head.varint(0); head.varint(inst.n); head.varint(addr.n);
+    const bodyLen = head.n + inst.n + addr.n;
+
+    const win = new ByteBuf(bodyLen + 24);
+    win.byte(1); // VCD_SOURCE (sem Adler-32)
+    win.varint(len);
+    win.varint(srcPos);
+    win.varint(bodyLen);
+    win.bytes(head.view());
+    win.bytes(inst.view());
+    win.bytes(addr.view());
+    return win.view().slice();
+}
+
+/**
+ * Gera uma janela VCDIFF diretamente a partir dos intervalos `[s, e)` (relativos à janela) onde `tgt` difere
+ * da janela alinhada em `source[srcPos..srcPos+tgt.length)`.
+ * Alterna COPY (trechos iguais) e ADD (trechos alterados) sem tabela de hash nem leitura ±reach.
+ */
+export function encodeInPlaceRunsWindow(tgt, srcPos, runs, { withAdler = false } = {}) {
+    const n = tgt.length;
+    if (!runs || runs.length === 0) {
+        if (!withAdler) return encodeCopyOnlyWindow(srcPos, n);
+    }
+    const data = new ByteBuf(1024);
+    const inst = new ByteBuf(256);
+    const addr = new ByteBuf(256);
+    let cur = 0;
+
+    if (runs) {
+        for (let r = 0; r < runs.length; r++) {
+            const s = runs[r][0], e = runs[r][1];
+            if (s > cur) {
+                const copyLen = s - cur;
+                inst.byte(19); inst.varint(copyLen);
+                addr.varint(cur);
+            }
+            if (e > s) {
+                const addLen = e - s;
+                inst.byte(1); inst.varint(addLen);
+                data.bytes(tgt, s, e);
+            }
+            cur = e;
+        }
+    }
+    if (cur < n) {
+        inst.byte(19); inst.varint(n - cur);
+        addr.varint(cur);
+    }
+
+    const head = new ByteBuf(64);
+    head.varint(n); head.byte(0);
+    head.varint(data.n); head.varint(inst.n); head.varint(addr.n);
+    if (withAdler) {
+        const ad = adler32(tgt);
+        head.bytes(new Uint8Array([(ad >>> 24) & 255, (ad >>> 16) & 255, (ad >>> 8) & 255, ad & 255]));
+    }
+    const bodyLen = head.n + data.n + inst.n + addr.n;
+
+    const win = new ByteBuf(bodyLen + 32);
+    win.byte(withAdler ? (1 | 4) : 1);
+    win.varint(n);
+    win.varint(srcPos);
+    win.varint(bodyLen);
+    win.bytes(head.view());
+    win.bytes(data.view());
+    win.bytes(inst.view());
+    win.bytes(addr.view());
+    return win.view().slice();
+}
+
+/**
+ * Empacota o resultado de `encodeWindow` em uma janela VCDIFF completa, encolhendo o segmento de origem
+ * ao menor intervalo realmente referenciado pelos COPY.
+ */
+export function packEncodedWindow({ segPos, tgt, data, inst, copyAddr, copyLen, withAdler = true }) {
+    let lo = 0, hi = 0;
+    const addr = new ByteBuf(256);
+    if (copyAddr.length) {
+        lo = Infinity; hi = 0;
+        for (let k = 0; k < copyAddr.length; k++) {
+            if (copyAddr[k] < lo) lo = copyAddr[k];
+            const e = copyAddr[k] + copyLen[k];
+            if (e > hi) hi = e;
+        }
+        for (let k = 0; k < copyAddr.length; k++) addr.varint(copyAddr[k] - lo);
+    }
+
+    const head = new ByteBuf(64);
+    head.varint(tgt.length); head.byte(0);
+    head.varint(data.n); head.varint(inst.n); head.varint(addr.n);
+    if (withAdler) {
+        const ad = adler32(tgt);
+        head.bytes(new Uint8Array([(ad >>> 24) & 255, (ad >>> 16) & 255, (ad >>> 8) & 255, ad & 255]));
+    }
+    const bodyLen = head.n + data.n + inst.n + addr.n;
+
+    const win = new ByteBuf(bodyLen + 32);
+    if (copyAddr.length) {
+        win.byte(withAdler ? (1 | 4) : 1);
+        win.varint(hi - lo);
+        win.varint(segPos + lo);
+    } else {
+        win.byte(withAdler ? 4 : 0);
+    }
+    win.varint(bodyLen);
+    win.bytes(head.view());
+    win.bytes(data.view());
+    win.bytes(inst.view());
+    win.bytes(addr.view());
+    return win.view().slice();
+}
+
+/**
+ * Compara rapidamente `origWin` e `tgtWin` (mesmo tamanho) de 8 em 8 bytes (BigUint64Array).
+ * Devolve `{ identical, runs, changed, aborted }` — se `changed > maxChanged`, aborta imediatamente.
+ */
+export function scanWindowDiff(origWin, tgtWin, maxChanged, mergeGap = 8) {
+    const len = tgtWin.length;
+    const n8 = len >>> 3;
+    const runs = [];
+    let changed = 0;
+
+    const addDiff = (i) => {
+        changed++;
+        if (changed > maxChanged) return true;
+        const last = runs[runs.length - 1];
+        if (last && i - last[1] < mergeGap) last[1] = i + 1;
+        else runs.push([i, i + 1]);
+        return false;
+    };
+
+    if (n8 > 0 && ((origWin.byteOffset | tgtWin.byteOffset) & 7) === 0) {
+        const x64 = new BigUint64Array(origWin.buffer, origWin.byteOffset, n8);
+        const y64 = new BigUint64Array(tgtWin.buffer, tgtWin.byteOffset, n8);
+        for (let q = 0; q < n8; q++) {
+            if (x64[q] === y64[q]) continue;
+            const base = q << 3;
+            for (let j = 0; j < 8; j++) {
+                const i = base + j;
+                if (origWin[i] === tgtWin[i]) continue;
+                if (addDiff(i)) return { identical: false, runs: null, changed, aborted: true };
+            }
+        }
+        for (let i = n8 << 3; i < len; i++) {
+            if (origWin[i] === tgtWin[i]) continue;
+            if (addDiff(i)) return { identical: false, runs: null, changed, aborted: true };
+        }
+    } else {
+        for (let i = 0; i < len; i++) {
+            if (origWin[i] === tgtWin[i]) continue;
+            if (addDiff(i)) return { identical: false, runs: null, changed, aborted: true };
+        }
+    }
+    return { identical: changed === 0, runs, changed, aborted: false };
+}
+
+/**
  * Codifica uma janela. `diag0` = deslocamento inicial entre o novo e o segmento (índice no seg = índice no novo + diag).
  * Devolve { data, inst, copyAddr[], copyLen[], copied, added }; os endereços ainda são relativos ao INÍCIO do seg
  * (o chamador reduz o segmento e reescreve a seção de endereços).
  */
-function encodeWindow(seg, tgt, diag0) {
+export function encodeWindow(seg, tgt, diag0) {
     const data = new ByteBuf(1024), inst = new ByteBuf(256);
     const copyAddr = [], copyLen = [];
     const n = tgt.length, segLen = seg.length;
@@ -161,21 +352,20 @@ function encodeWindow(seg, tgt, diag0) {
  * @param {{copied?:number,added?:number}} [o.stats]  acumula bytes do alvo cobertos por COPY (iguais ao original) e por ADD (novos)
  * @returns {Promise<number>} bytes de delta gerados
  */
-export async function encodeVcdiff({ source, target, sink, maxBytes = Infinity, onProgress, stats,
-                                     windowSize = DEFAULT_WINDOW, reach = DEFAULT_REACH }) {
+export async function encodeVcdiff({ source, target, sink, maxBytes = Infinity, onProgress, onTargetChunk, stats,
+                                     windowSize = DEFAULT_WINDOW, reach = DEFAULT_REACH, checksum = true }) {
     let total = 0;
     const emit = async (u8) => {
         total += u8.length;
         if (total > maxBytes) throw Object.assign(new Error('Delta maior que o limite permitido.'), { code: 'DELTA_TOO_LARGE' });
         await sink.write(u8);
     };
-    await emit(new Uint8Array([0xD6, 0xC3, 0xC4, 0x00, 0x00]));
+    await emit(VCDIFF_HEADER);
 
     const srcSize = source ? source.size : 0;
 
-    // O segmento da janela k+1 se sobrepõe quase todo ao da janela k: reaproveita o que já está em memória
-    // e lê do disco só o trecho novo (antes cada janela relia ±8 MB do original).
-    let prev = null;                                   // { pos, buf }
+    // Cache de sobreposição do segmento completo (±reach) — carregado apenas em janelas com >20% de diferença!
+    let prev = null; // { pos, buf }
     const loadSeg = async (segPos, segEnd) => {
         const len = segEnd - segPos;
         if (len <= 0) { prev = null; return new Uint8Array(0); }
@@ -195,49 +385,72 @@ export async function encodeVcdiff({ source, target, sink, maxBytes = Infinity, 
         prev = { pos: segPos, buf: out };
         return out;
     };
-    const loadWindow = async (pos) => {
+
+    const loadTgt = async (pos) => {
         const end = Math.min(pos + windowSize, target.size);
-        const tgt = new Uint8Array(await target.slice(pos, end).arrayBuffer());
-        const segPos = Math.max(0, pos - reach), segEnd = Math.min(srcSize, end + reach);
-        const seg = segEnd > segPos ? await loadSeg(segPos, segEnd) : new Uint8Array(0);
-        return { pos, end, tgt, seg, segPos };
+        return { pos, end, tgt: new Uint8Array(await target.slice(pos, end).arrayBuffer()) };
     };
 
-    let cur = target.size ? await loadWindow(0) : null;
+    let curDiag = 0; // srcPos - tgtPos (acompanha deslocamentos de inserção/remoção)
+    let cur = target.size ? await loadTgt(0) : null;
     while (cur) {
-        const { pos, end, tgt, seg, segPos } = cur;
-        // lê a próxima janela do disco enquanto esta é codificada
-        const nextP = end < target.size ? loadWindow(end) : null;
+        const { pos, end, tgt } = cur;
+        const nextP = end < target.size ? loadTgt(end) : null;
         if (nextP) nextP.catch(() => {});
 
-        const { data, inst, copyAddr, copyLen, copied, added } = encodeWindow(seg, tgt, pos - segPos);
-        if (stats) { stats.copied = (stats.copied || 0) + copied; stats.added = (stats.added || 0) + added; }
+        if (onTargetChunk) onTargetChunk(tgt);
 
-        // segmento de origem mínimo: só o intervalo referenciado pelos COPY; endereços reescritos relativos a ele
-        let lo = 0, hi = 0;
-        const addr = new ByteBuf(256);
-        if (copyAddr.length) {
-            lo = Infinity; hi = 0;
-            for (let k = 0; k < copyAddr.length; k++) {
-                if (copyAddr[k] < lo) lo = copyAddr[k];
-                const e = copyAddr[k] + copyLen[k]; if (e > hi) hi = e;
+        // Fast-path: compara apenas a janela alinhada pela diagonal atual (sem ler ±reach!)
+        const alignPos = pos + curDiag;
+        let winBytes = null;
+        if (srcSize > 0 && alignPos >= 0 && alignPos + tgt.length <= srcSize) {
+            const alignSrc = new Uint8Array(await source.slice(alignPos, alignPos + tgt.length).arrayBuffer());
+            const maxDiff = Math.floor(tgt.length * INPLACE_RATIO);
+            const scan = scanWindowDiff(alignSrc, tgt, maxDiff, 8);
+            if (scan.identical && !checksum) {
+                winBytes = encodeCopyOnlyWindow(alignPos, tgt.length);
+                if (stats) stats.copied = (stats.copied || 0) + tgt.length;
+            } else if (!scan.aborted) {
+                winBytes = encodeInPlaceRunsWindow(tgt, alignPos, scan.runs, { withAdler: checksum });
+                if (stats) {
+                    stats.copied = (stats.copied || 0) + (tgt.length - scan.changed);
+                    stats.added = (stats.added || 0) + scan.changed;
+                }
             }
-            for (let k = 0; k < copyAddr.length; k++) addr.varint(copyAddr[k] - lo);
         }
 
-        const ad = adler32(tgt);
-        const head = new ByteBuf(64);
-        head.varint(tgt.length); head.byte(0);
-        head.varint(data.n); head.varint(inst.n); head.varint(addr.n);
-        head.bytes(new Uint8Array([(ad >>> 24) & 255, (ad >>> 16) & 255, (ad >>> 8) & 255, ad & 255]));
-        const bodyLen = head.n + data.n + inst.n + addr.n;
+        if (!winBytes) {
+            const segPos = Math.max(0, pos - reach), segEnd = Math.min(srcSize, end + reach);
+            const seg = segEnd > segPos ? await loadSeg(segPos, segEnd) : new Uint8Array(0);
+            const encRes = encodeWindow(seg, tgt, pos + curDiag - segPos);
+            if (stats) {
+                stats.copied = (stats.copied || 0) + encRes.copied;
+                stats.added = (stats.added || 0) + encRes.added;
+            }
+            if (encRes.copyAddr.length > 0) {
+                // Atualiza a diagonal para o deslocamento dominante do último trecho copiado longo
+                let bestIdx = 0;
+                for (let k = 1; k < encRes.copyLen.length; k++) {
+                    if (encRes.copyLen[k] > encRes.copyLen[bestIdx]) bestIdx = k;
+                }
+                if (encRes.copyLen[bestIdx] >= 64) {
+                    // Estima novo curDiag aproximado usando o segmento mais longo se próximo do fim
+                    const last = encRes.copyAddr.length - 1;
+                    if (encRes.copyLen[last] >= 64) {
+                        const newAlign = segPos + encRes.copyAddr[last] + encRes.copyLen[last];
+                        if (Math.abs(newAlign - end) <= reach) curDiag = newAlign - end;
+                    }
+                }
+            }
+            winBytes = packEncodedWindow({
+                segPos, tgt,
+                data: encRes.data, inst: encRes.inst,
+                copyAddr: encRes.copyAddr, copyLen: encRes.copyLen,
+                withAdler: checksum,
+            });
+        }
 
-        const win = new ByteBuf(bodyLen + 32);
-        if (copyAddr.length) { win.byte(1 | 4); win.varint(hi - lo); win.varint(segPos + lo); }
-        else win.byte(4);
-        win.varint(bodyLen);
-        win.bytes(head.view()); win.bytes(data.view()); win.bytes(inst.view()); win.bytes(addr.view());
-        await emit(win.view().slice());
+        await emit(winBytes);
         if (onProgress) onProgress(end / target.size);
 
         cur = nextP ? await nextP : null;

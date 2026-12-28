@@ -30,6 +30,17 @@ export class Sha256 {
         this.done = false;
     }
 
+    /** Clona o estado interno do hasher em O(1) para reaproveitar prefixos idênticos. */
+    clone() {
+        const c = new Sha256();
+        c.h.set(this.h);
+        c.buf.set(this.buf);
+        c.bufLen = this.bufLen;
+        c.total = this.total;
+        c.done = this.done;
+        return c;
+    }
+
     _block(p, off) {
         const w = this.w, h = this.h;
         for (let t = 0; t < 16; t++) {
@@ -123,7 +134,7 @@ const toHex = (u8) => { let o = ''; for (let i = 0; i < u8.length; i++) o += u8[
 const NATIVE_MAX = 192 * 1024 * 1024;
 
 /** SHA-256 de um Blob/File (nativo quando cabe na RAM; senão em blocos, lendo o próximo bloco enquanto hasheia o atual). */
-export async function sha256Blob(blob, onProgress, chunkSize = 8 * 1024 * 1024) {
+export async function sha256Blob(blob, onProgress, chunkSize = 16 * 1024 * 1024) {
     const subtle = globalThis.crypto && globalThis.crypto.subtle;
     if (subtle && blob.size <= NATIVE_MAX) {
         try {

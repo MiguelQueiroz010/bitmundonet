@@ -759,6 +759,209 @@
             .rp-step-label { font-size: 0.55rem; max-width: 60px; }
             .rp-modal-btns { flex-direction: column; }
         }
+
+        /* Painel do patcher */
+        body { background: #070b16; }
+        .rp-main { max-width: 980px; }
+        .rp-hero { text-align: left; padding: 3rem 0 1.6rem; }
+        .rp-hero h1 { font-size: clamp(2rem, 5vw, 3.7rem); letter-spacing: -.035em; line-height: 1.08; }
+        .rp-hero-sub { color: #a2b3ca; font-family: 'Exo 2', sans-serif; letter-spacing: .02em; text-transform: none; font-size: 1rem; line-height: 1.6; max-width: 680px; }
+        .rp-hero-badge { color: #8ee9f9; border-radius: 4px; letter-spacing: .14em; }
+        .rp-mode-tabs { background: #0d1525; border: 1px solid #273650; border-radius: 12px; padding: .35rem; gap: .35rem; }
+        .rp-tab { border-radius: 8px; min-height: 48px; letter-spacing: .03em; }
+        .rp-stepper { margin: 2rem 0 1.7rem; }
+        .rp-step-dot { background: #101a2c; border-color: #33445c; }
+        .rp-step-item.active .rp-step-dot { background: #123a55; box-shadow: 0 0 0 5px rgba(51,170,255,.09); }
+        .rp-card { background: #101a2a; border-color: #293951; border-radius: 16px; box-shadow: 0 14px 40px rgba(0,0,0,.18); }
+        .rp-card.active-card { border-color: #407e9e; }
+        .rp-card-header { gap: .8rem; }
+        .rp-card-num { background: #18364b; color: #8feafa; padding: .35rem .6rem; border-radius: 6px; }
+        .rp-card-title { color: #f2f8ff; letter-spacing: .025em; }
+        .rp-drop-zone { background: #0a1422; border-color: #3c6680; border-radius: 12px; transition: border-color .2s, background .2s, transform .2s; }
+        .rp-drop-zone:hover { background: #10243a; border-color: #60d7ee; transform: translateY(-2px); }
+        .rp-drop-zone.loaded { background: #0b2826; border-color: #54dfb0; }
+        .rp-drop-icon { color: #69d9f1; }
+        .rp-drop-text { color: #f3f8ff; }
+        .rp-drop-sub, .rp-cr-hint { color: #a6bad0; line-height: 1.55; }
+        .rp-drop-filename { overflow-wrap: anywhere; }
+        .rp-legal { background: #0b1523; border-color: #35475c; }
+        .rp-legal-list, .rp-consent { color: #bdccdc; line-height: 1.55; }
+        .rp-btn-apply { border-radius: 10px; min-height: 54px; letter-spacing: .025em; }
+        .rp-btn-apply:focus-visible, .rp-tab:focus-visible, .rp-cr-extra summary:focus-visible { outline: 3px solid #8beaff; outline-offset: 3px; }
+        #btn-patch-notifications { background: #16263b; border-color: #3a5670; color: #d4ebfa; min-height: 46px; }
+        .rp-info-chip { color: #a8c2d6; }
+        #stage { border-color: #5cc9df; background: #101b2c; }
+        #statusMsg { color: #c0d8e8; }
+        @media (max-width: 600px) {
+            .rp-main { padding-left: 1rem; padding-right: 1rem; }
+            .rp-hero { padding-top: 2rem; }
+            .rp-hero h1 { font-size: clamp(1.8rem, 8vw, 2.6rem); }
+            .rp-tab { font-size: .72rem; }
+            .rp-card { padding: 1.25rem; }
+            .rp-drop-zone { padding: 1.35rem 1rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .rp-drop-zone, .rp-tab, .rp-btn-apply { transition: none; }
+            .rp-drop-zone:hover { transform: none; }
+        }
+
+        /* Identidade visual do Raiden */
+        .rp-hero {
+            position: relative; overflow: hidden; isolation: isolate;
+            min-height: 285px; margin: 1.7rem 0 1.25rem; padding: 2rem 2.4rem 2.3rem;
+            border: 1px solid #30455d; border-radius: 20px;
+            background: linear-gradient(112deg, #14243a 0%, #101a2b 58%, #102c3d 100%);
+            box-shadow: 0 25px 60px rgba(0,0,0,.2);
+        }
+        .rp-hero::before {
+            content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+            background: linear-gradient(90deg, transparent 96%, rgba(111,219,237,.055) 96%),
+                        linear-gradient(transparent 96%, rgba(111,219,237,.055) 96%);
+            background-size: 34px 34px; mask-image: linear-gradient(90deg, transparent 35%, #000);
+        }
+        .rp-hero h1 { max-width: 690px; position: relative; z-index: 1; }
+        .rp-hero-sub { position: relative; z-index: 1; max-width: 540px; }
+        .rp-hero-badge { background: rgba(16,66,81,.65); border-color: rgba(87,220,232,.35); padding: .42rem .7rem; }
+        .rp-hero-art {
+            pointer-events: none; position: absolute; z-index: -1; right: -28px; top: 24px;
+            width: 260px; aspect-ratio: 1; border-radius: 50%;
+            border: 1px solid rgba(145,227,240,.22);
+            background: radial-gradient(circle, #173043 0 8%, #65d4e2 8.5% 9%, #101d2b 9.5% 12%, transparent 12.5%),
+                repeating-radial-gradient(circle, rgba(138,225,237,.1) 0 1px, transparent 2px 7px),
+                conic-gradient(from 30deg, #152c42, #23505f, #152334, #35717a, #152c42);
+            box-shadow: 0 0 60px rgba(49,191,218,.12), inset 0 0 40px rgba(0,0,0,.45);
+            opacity: .65; transform: rotate(-18deg);
+        }
+        .rp-hero-art::after { content: ""; position: absolute; inset: 21px; border: 1px solid rgba(173,236,244,.22); border-radius: 50%; }
+        .rp-hero > div:first-child a { font-size: .72rem !important; padding: .4rem .8rem !important; }
+        .rp-tab.active { box-shadow: inset 0 -2px #67dcec, 0 4px 16px rgba(0,0,0,.2); }
+        .rp-step-label { max-width: 110px; font-size: .68rem; }
+        .rp-step-connector { max-width: 120px; }
+        .rp-card { position: relative; overflow: hidden; }
+        .rp-card.active-card::before {
+            content: ""; position: absolute; left: 0; top: 20px; width: 3px; height: 42px;
+            background: linear-gradient(#75e9ed,#338cbb); border-radius: 0 3px 3px 0;
+        }
+        .rp-card-header { margin-bottom: 1.1rem; }
+        .rp-card-num { font-family: 'Share Tech Mono', monospace; font-size: .68rem; }
+        .rp-drop-zone { position: relative; border-width: 1px; padding: 1.6rem 1.4rem; }
+        .rp-drop-icon { width: 40px; height: 40px; }
+        .rp-drop-text { font-size: 1rem; text-transform: none; letter-spacing: .01em; }
+        .rp-drop-sub { font-size: .76rem; }
+        .rp-drop-zone.loaded .rp-drop-text { color: #9ff2d6; }
+        .rp-progress-bar-wrap { height: 6px; background: #1c3044; }
+        .rp-legal { border-radius: 12px; }
+        .rp-btn-apply:not(:disabled) { box-shadow: 0 6px 22px rgba(20,157,208,.2); }
+        #btn-patch-notifications:not(:disabled) { box-shadow: none; }
+        @media (max-width: 600px) {
+            .rp-hero { min-height: 0; margin-top: 1rem; padding: 1.4rem 1.2rem 1.7rem; }
+            .rp-hero-art { width: 155px; right: -65px; top: 65px; opacity: .32; }
+            .rp-hero-sub { max-width: 88%; font-size: .9rem; }
+            .rp-stepper { margin: 1.5rem 0; }
+            .rp-step-connector { margin-left: .2rem; margin-right: .2rem; }
+            .rp-card-title { letter-spacing: .01em; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; }
+        }
+
+        /* Disco animado durante a gravação e montagem */
+        .rp-hero-art { transition: opacity .35s, filter .35s; }
+        .rp-disc-progress { position:absolute; inset:0; border-radius:50%; opacity:0; transition:opacity .3s;
+            background: conic-gradient(from -90deg, rgba(137,246,255,.75) 0 var(--disc-progress, 0%), transparent var(--disc-progress, 0%) 100%);
+            mask: radial-gradient(circle, transparent 0 15%, #000 15.5% 97%, transparent 98%); }
+        .rp-disc-progress::after { content:""; position:absolute; inset:13%; border:1px solid rgba(189,251,255,.6); border-radius:50%; }
+        .rp-record-head { position:absolute; width:10px; height:10px; border-radius:50%; top:15%; right:25%; opacity:0;
+            background:#fff; box-shadow:0 0 8px 3px #69f1ff, 0 0 23px 8px rgba(50,206,255,.55); }
+        body.rp-recording .rp-hero-art { opacity:.95; filter:saturate(1.25); animation:rp-disc-spin 5s linear infinite; }
+        body.rp-recording .rp-disc-progress, body.rp-recording .rp-record-head { opacity:1; }
+        body.rp-recording .rp-record-head { animation:rp-record-pulse 1s ease-in-out infinite alternate; }
+        body.rp-building .rp-hero-art {
+            opacity:.95;
+            mask-image: conic-gradient(from -90deg, #000 0 var(--disc-progress, 0%), transparent var(--disc-progress, 0%) 100%);
+            -webkit-mask-image: conic-gradient(from -90deg, #000 0 var(--disc-progress, 0%), transparent var(--disc-progress, 0%) 100%);
+        }
+        body.rp-building .rp-disc-progress { opacity:.8; }
+        @keyframes rp-disc-spin { to { transform:rotate(342deg); } }
+        @keyframes rp-record-pulse { to { opacity:.5; box-shadow:0 0 4px #fff, 0 0 13px #70eaff; } }
+        .rp-mini-disc { position:absolute; inset:6px; border-radius:50%; pointer-events:none;
+            background:radial-gradient(circle, #131d2b 0 10%, #92e4ec 11% 13%, transparent 14%),
+                repeating-radial-gradient(circle, rgba(137,223,238,.19) 0 1px, transparent 2px 5px),
+                conic-gradient(#1a344a,#398695,#1a293b,#6ab9c2,#1a344a);
+            animation:rp-mini-spin 3s linear infinite; }
+        #ringWrap svg { position:relative; z-index:1; }
+        #pctLabel { z-index:2; font-weight:700; text-shadow:0 1px 4px #000,0 0 6px #000; }
+        #anim-overlay.done .rp-mini-disc { animation:none; }
+        @keyframes rp-mini-spin { to { transform:rotate(360deg); } }
+        .rp-build-status { display:flex; align-items:center; gap:1rem; padding:1rem;
+            background:#0a1727; border:1px solid #304a60; border-radius:12px; }
+        .rp-build-disc { flex:none; width:64px; height:64px; position:relative; border-radius:50%;
+            background:conic-gradient(from -90deg, #7fe8ef 0 var(--build-progress,0%), #26384a var(--build-progress,0%) 100%);
+            box-shadow:0 0 22px rgba(88,214,227,.14); transition:background .2s; }
+        .rp-build-disc::before { content:""; position:absolute; inset:6px; border-radius:50%;
+            background:repeating-radial-gradient(circle, transparent 0 4px, rgba(8,27,42,.24) 5px 6px),
+                conic-gradient(from -90deg, #30748a 0 var(--build-progress,0%), #142437 var(--build-progress,0%) 100%); }
+        .rp-build-disc::after { content:""; position:absolute; inset:26px; border-radius:50%; background:#0a1727;
+            border:2px solid #a0e7e9; box-shadow:0 0 0 4px #284c60; }
+        .rp-build-copy { min-width:0; flex:1; }
+        .rp-build-caption { font-family:'Share Tech Mono',monospace; color:#83dfe9; font-size:.67rem; letter-spacing:.12em; text-transform:uppercase; margin-bottom:.45rem; }
+        #cr-prog-msg { overflow-wrap:anywhere; line-height:1.4; }
+        @media (prefers-reduced-motion: reduce) {
+            body.rp-recording .rp-hero-art, body.rp-recording .rp-record-head, .rp-mini-disc { animation:none; }
+            .rp-disc-progress, .rp-build-disc { transition:none; }
+        }
+        /* Dados do patch devem caber também em telas estreitas. */
+        .rp-summary-grid { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+        .rp-summary-grid > *, .rp-resumo-fallback > *, .rp-md5-target-row > * { min-width: 0; max-width: 100%; }
+        .rp-resumo-block, .rp-sum-val, .rp-md5-target-val, .rp-md5-value, .rp-cr-status {
+            overflow-wrap: anywhere; word-break: normal; white-space: normal;
+        }
+        .rp-resumo-fallback { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
+        .rp-md5-target-val { box-sizing: border-box; }
+        #statusMsg { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+        @media (max-width: 480px) {
+            .rp-summary { padding: .85rem; }
+            .rp-resumo-fallback { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+            .rp-resumo-fallback .rp-sum-val { margin-bottom: .5rem; }
+        }
+
+
+        /* Tela compacta para celulares */
+        @media (max-width: 600px) {
+            .rp-main { padding: 0 .8rem 4rem; }
+            .rp-glow-orb { display: none; }
+            .rp-hero { margin: .8rem 0 .9rem; padding: 1rem 1rem 1.15rem; border-radius: 14px; }
+            .rp-hero > div:first-child { margin-bottom: .65rem !important; }
+            .rp-hero > div:first-child a { padding: .3rem .55rem !important; }
+            .rp-hero-badge { display: none; }
+            .rp-hero h1 { font-size: clamp(1.35rem, 6vw, 1.85rem); margin-bottom: .35rem; max-width: 82%; }
+            .rp-hero-sub { font-size: .83rem; line-height: 1.4; max-width: 80%; }
+            .rp-hero-art { width: 118px; right: -43px; top: 44px; }
+            .rp-mode-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 1rem; }
+            .rp-tab { min-width: 0; min-height: 44px; padding: .55rem .35rem; font-size: .71rem; }
+            .rp-stepper { margin: 1rem 0; }
+            .rp-step-item { gap: .3rem; }
+            .rp-step-dot { width: 32px; height: 32px; font-size: .68rem; }
+            .rp-step-label { font-size: .58rem; max-width: 76px; letter-spacing: .03em; }
+            .rp-step-connector { margin-bottom: 1.25rem; }
+            .rp-card { padding: 1rem; margin-bottom: .75rem; border-radius: 12px; }
+            .rp-card-header { margin-bottom: .8rem; }
+            .rp-card-title { font-size: .82rem; }
+            label.rp-drop-zone { display: grid; grid-template-columns: 36px minmax(0,1fr); align-items: center;
+                column-gap: .75rem; text-align: left; padding: .85rem; min-height: 78px; }
+            label.rp-drop-zone .rp-drop-icon { grid-column: 1; grid-row: 1 / span 3; width: 30px; height: 30px; margin: 0; }
+            label.rp-drop-zone .rp-drop-text, label.rp-drop-zone .rp-drop-sub, label.rp-drop-zone .rp-drop-filename { grid-column: 2; }
+            label.rp-drop-zone .rp-drop-text { font-size: .9rem; }
+            label.rp-drop-zone .rp-drop-sub { font-size: .68rem; margin-top: .15rem; }
+            label.rp-drop-zone .rp-drop-filename { font-size: .7rem; margin-top: .3rem; }
+            .rp-legal { padding: .9rem; }
+            .rp-legal-list { font-size: .75rem; line-height: 1.45; }
+            .rp-consent { font-size: .78rem; }
+            .rp-btn-apply { min-height: 48px; padding: .8rem; font-size: .78rem; }
+            .rp-info-bar { gap: .4rem; }
+            #anim-overlay { right: .65rem; bottom: .65rem; width: min(320px, calc(100vw - 1.3rem)); }
+            .rp-build-status { padding: .75rem; }
+        }
     </style>
     <meta name="google-adsense-account" content="ca-pub-6401015076542561" />
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6401015076542561" crossorigin="anonymous"></script>
@@ -795,9 +998,10 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
                     ← VOLTAR A FERRAMENTAS
                 </a>
             </div>
-            <div class="rp-hero-badge">⚡ Client-Side Streaming · No Upload · Cross-Platform</div>
+            <div class="rp-hero-art" aria-hidden="true"><span class="rp-disc-progress"></span><span class="rp-record-head"></span></div>
+            <div class="rp-hero-badge">⚡ SUA CENTRAL DE PATCHES</div>
             <h1>Raiden Web Patcher</h1>
-            <p class="rp-hero-sub">Aplicador de mods de ISO · Sem instalação · Direto no navegador</p>
+            <p class="rp-hero-sub">Selecione sua ISO e seu patch para preparar o jogo direto no navegador.</p>
         </div>
 
         <!-- Abas -->
@@ -827,7 +1031,7 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
         <!-- ══ CARD 1: ISO Base ══ -->
         <div class="rp-card active-card" id="card-step-1">
             <div class="rp-card-header">
-                <span class="rp-card-num">STEP 01</span>
+                <span class="rp-card-num">ETAPA 01</span>
                 <span class="rp-card-title">Selecionar ISO Base</span>
             </div>
 
@@ -856,7 +1060,7 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
         <!-- ══ CARD 2: Patch RPT ══ -->
         <div class="rp-card" id="card-step-2" style="opacity:0.45; pointer-events:none; transition:opacity 0.5s;">
             <div class="rp-card-header">
-                <span class="rp-card-num">STEP 02</span>
+                <span class="rp-card-num">ETAPA 02</span>
                 <span class="rp-card-title">Selecionar Arquivo de Patch (.RPT)</span>
             </div>
 
@@ -888,7 +1092,7 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
         <!-- ══ CARD 3: Aplicar ══ -->
         <div class="rp-card" id="card-step-3" style="opacity:0.45; pointer-events:none; transition:opacity 0.5s;">
             <div class="rp-card-header">
-                <span class="rp-card-num">STEP 03</span>
+                <span class="rp-card-num">ETAPA 03</span>
                 <span class="rp-card-title">Aplicar Patch</span>
             </div>
 
@@ -1063,9 +1267,15 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
 
             <button id="btn-cr-analyze" class="rp-btn-apply" type="button" disabled>🔍 Analisar diferenças</button>
 
-            <div id="cr-progress" style="display:none;margin-top:1rem;">
-                <div class="rp-progress-bar-wrap"><div class="rp-progress-bar" id="cr-bar" style="width:0%"></div></div>
-                <div class="rp-md5-value" id="cr-prog-msg" style="margin-top:0.5rem;"></div>
+            <div id="cr-progress" style="display:none;margin-top:1rem;" role="status" aria-live="polite">
+                <div class="rp-build-status">
+                    <div class="rp-build-disc" id="cr-build-disc" aria-hidden="true"></div>
+                    <div class="rp-build-copy">
+                        <div class="rp-build-caption" id="cr-progress-caption">Preparando patch</div>
+                        <div class="rp-progress-bar-wrap"><div class="rp-progress-bar" id="cr-bar" style="width:0%"></div></div>
+                        <div class="rp-md5-value" id="cr-prog-msg"></div>
+                    </div>
+                </div>
             </div>
             <div id="cr-status" class="rp-cr-status" style="display:none;"></div>
             <div id="cr-review" style="display:none;margin-top:1.2rem;"></div>
@@ -1135,6 +1345,7 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
     <div id="anim-overlay" role="status" aria-live="polite">
         <div id="stage">
           <div id="ringWrap">
+            <span class="rp-mini-disc" aria-hidden="true"></span>
             <svg viewBox="0 0 64 64" aria-hidden="true">
               <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(51,170,255,0.18)" stroke-width="5"/>
               <circle id="ringPath" cx="32" cy="32" r="24" fill="none" stroke="#3af" stroke-width="5" stroke-linecap="round" transform="rotate(-90 32 32)"/>

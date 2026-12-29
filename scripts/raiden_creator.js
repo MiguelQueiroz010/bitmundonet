@@ -40,9 +40,18 @@ function status(msg, kind = '') {
 }
 function progress(frac, msg) {
     $('cr-bar').style.width = `${Math.max(0, Math.min(100, frac * 100)).toFixed(1)}%`;
+    const pct = Math.max(0, Math.min(100, frac * 100)).toFixed(1) + '%';
+    $('cr-build-disc').style.setProperty('--build-progress', pct);
+    if (document.body.classList.contains('rp-building'))
+        document.documentElement.style.setProperty('--disc-progress', pct);
     if (msg) $('cr-prog-msg').textContent = msg;
 }
-function showProgress(on) { $('cr-progress').style.display = on ? '' : 'none'; if (!on) progress(0, ''); }
+function showProgress(on, mode = 'analyze') {
+    $('cr-progress').style.display = on ? '' : 'none';
+    $('cr-progress-caption').textContent = mode === 'build' ? 'Montando o patch' : 'Analisando arquivos';
+    document.body.classList.toggle('rp-building', on && mode === 'build');
+    if (!on) { progress(0, ''); document.documentElement.style.setProperty('--disc-progress', '0%'); }
+}
 
 function updateButtons() {
     const modOk = st.modMode === 'iso' ? !!st.modIso : !!st.modFolder;
@@ -54,8 +63,20 @@ function updateButtons() {
 }
 
 async function pickIso(label) {
-    const [h] = await window.showOpenFilePicker({ types: [{ description: 'Imagem de disco', accept: { 'application/octet-stream': ['.iso', '.bin', '.img'] } }] });
-    const f = await h.getFile();
+    let f;
+    if (typeof window.showOpenFilePicker === 'function') {
+        const [h] = await window.showOpenFilePicker({ types: [{ description: 'Imagem de disco', accept: { 'application/octet-stream': ['.iso', '.bin', '.img'] } }] });
+        f = await h.getFile();
+    } else {
+        f = await new Promise((resolve, reject) => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.iso,.bin,.img';
+            input.addEventListener('change', () => input.files?.length ? resolve(input.files[0]) : reject(new DOMException('Seleção cancelada.', 'AbortError')), { once: true });
+            input.addEventListener('cancel', () => reject(new DOMException('Seleção cancelada.', 'AbortError')), { once: true });
+            input.click();
+        });
+    }
     label.textContent = `${f.name} (${fmt(f.size)})`; label.style.display = '';
     return f;
 }
@@ -450,8 +471,10 @@ async function generate() {
     st.busy = true; updateButtons(); status('');
     try {
         const safe = $('cr-name').value.trim().replace(/[^a-zA-Z0-9_\- ]/g, '_').slice(0, 60) || 'patch';
+        if (typeof window.showSaveFilePicker !== 'function')
+            throw new Error('Este navegador não oferece salvamento direto. No Android, use uma versão recente do Chrome.');
         const saveHandle = await window.showSaveFilePicker({ suggestedName: `${safe}.rpt`, types: [{ description: 'Patch Raiden', accept: { 'application/octet-stream': ['.rpt'] } }] });
-        showProgress(true);
+        showProgress(true, 'build');
         const meta = {
             gameName: $('cr-name').value.trim(), version: $('cr-version').value.trim(), author: $('cr-author').value.trim(),
             targetMd5: $('cr-md5').value.trim().toLowerCase(), desc: $('cr-desc').value.trim(),

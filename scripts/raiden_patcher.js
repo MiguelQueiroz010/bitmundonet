@@ -409,9 +409,7 @@ function renderPatchSummary() {
 
     // Bloco de Resumo — preserva quebras de linha do XML
     if (patchMeta.desc) {
-        const descHtml = escHtml(patchMeta.desc)
-            .replace(/\n/g, '<br>')
-            .replace(/  /g, '&nbsp;&nbsp;');
+        const descHtml = escHtml(patchMeta.desc).replace(/\n/g, '<br>');
         html += `<div class="rp-resumo-block">${descHtml}</div>`;
     } else {
         html += `
@@ -601,6 +599,8 @@ btnApplyPatch.addEventListener('click', async () => {
             ? `${patchMeta.gameName.replace(/[^a-zA-Z0-9_\- ]/g,'_')}_Patched.iso`
             : 'Patched_Raiden.iso';
 
+        if (typeof window.showSaveFilePicker !== 'function')
+            throw new Error('Este navegador não oferece salvamento direto de ISO. No Android, use uma versão recente do Chrome com acesso ao armazenamento.');
         const saveHandle = await window.showSaveFilePicker({
             suggestedName,
             types: [{ description: 'ISO File', accept: { 'application/octet-stream': ['.iso'] } }]
@@ -1141,10 +1141,12 @@ const MSGS = [
 function startAnim() {
     restartAnim();
     animOverlay.style.display = 'block';
+    document.body.classList.add('rp-recording');
 }
 
 function setProgressUI(p) {
     animProgress = Math.max(0, Math.min(100, p));
+    document.documentElement.style.setProperty('--disc-progress', animProgress + '%');
     const pct = Math.floor(animProgress);
     if (pct === _lastPct) return;           // só mexe no DOM quando o número muda
     _lastPct = pct;
@@ -1161,11 +1163,14 @@ function updateStatusUI(idxOrPercent) {
 
 function triggerFinale() {
     setProgressUI(100);
+    document.body.classList.remove('rp-recording');
     _el('statusTitleText').textContent = 'CONCLUÍDO';
     animOverlay.classList.add('done');
 }
 
 function restartAnim() {
+    document.body.classList.remove('rp-recording');
+    document.documentElement.style.setProperty('--disc-progress', '0%');
     animProgress = 0; _lastPct = -1;
     animOverlay.classList.remove('done');
     _el('ringPath').style.strokeDashoffset = RING_LEN;

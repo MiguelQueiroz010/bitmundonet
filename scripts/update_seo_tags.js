@@ -595,7 +595,7 @@ export function updateAllSeoTags() {
   const ADSENSE_SCRIPT = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}" crossorigin="anonymous"></script>`;
   const FOOTER_FALLBACK = `<div w3-include-html="/footer.html">
             <p>
-                <span class="footer-copyright">&copy; <b>RomHacking do Raiden (Bit.Raiden)</b> 2026. Todos os direitos reservados.</span>
+                <span class="footer-copyright">&copy; <b>RomHacking do Raiden (Bit.Raiden)</b> 2027. Todos os direitos reservados.</span>
                 <span class="footer-sep">|</span>
                 <a href="/en/" class="footer-link notranslate" translate="no" data-no-pjax="true">English</a>
                 <span class="footer-sep">|</span>

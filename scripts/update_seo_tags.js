@@ -47,8 +47,8 @@ export function updateAllSeoTags() {
     <meta property="og:url" content="https://bitraiden.org/projetos.html" />
     <meta property="og:title" content="Projetos de Tradução e RomHacking PS2 e PS1 PT-BR - RomHacking do Raiden" />
     <meta property="og:description" content="Catálogo completo de jogos traduzidos para PlayStation 2, PS1 e clássicos em português (PT-BR) no RomHacking do Raiden. Baixe patches, veja status de tradução e changelogs detalhados." />
-    <meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
-    <meta property="og:image:secure_url" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta property="og:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
+    <meta property="og:image:secure_url" content="https://bitraiden.org/media/bitraiden-studios.png" />
     <meta property="og:image:alt" content="Catálogo de Projetos - RomHacking do Raiden" />
 
     <!-- Twitter -->
@@ -58,7 +58,7 @@ export function updateAllSeoTags() {
     <meta name="twitter:url" content="https://bitraiden.org/projetos.html" />
     <meta name="twitter:title" content="Projetos de Tradução e RomHacking PS2 e PS1 PT-BR - RomHacking do Raiden" />
     <meta name="twitter:description" content="Catálogo completo de jogos traduzidos para PlayStation 2, PS1 e clássicos em português (PT-BR) no RomHacking do Raiden. Baixe patches, veja status de tradução e changelogs detalhados." />
-    <meta name="twitter:image" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta name="twitter:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
     <meta name="twitter:image:alt" content="Catálogo de Projetos - RomHacking do Raiden" />
 
     <!-- Favicons -->
@@ -134,8 +134,8 @@ export function updateAllSeoTags() {
     <meta property="og:url" content="https://bitraiden.org/raiden_patcher.html" />
     <meta property="og:title" content="Raiden Web Patcher - Aplicar Patches e Mods em ISO de PS2 Online - RomHacking do Raiden" />
     <meta property="og:description" content="Aplique mods e patches de tradução em ISOs de PlayStation 2 diretamente no navegador, sem instalar nada. Compatível com formato RPT e ISO9660." />
-    <meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
-    <meta property="og:image:secure_url" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta property="og:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
+    <meta property="og:image:secure_url" content="https://bitraiden.org/media/bitraiden-studios.png" />
     <meta property="og:image:alt" content="Raiden Web Patcher" />
 
     <!-- Twitter -->
@@ -145,7 +145,7 @@ export function updateAllSeoTags() {
     <meta name="twitter:url" content="https://bitraiden.org/raiden_patcher.html" />
     <meta name="twitter:title" content="Raiden Web Patcher - Aplicar Patches e Mods em ISO de PS2 Online - RomHacking do Raiden" />
     <meta name="twitter:description" content="Aplique mods e patches de tradução em ISOs de PlayStation 2 diretamente no navegador, sem instalar nada." />
-    <meta name="twitter:image" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta name="twitter:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
 
     <!-- Schema.org WebApplication -->
     <script type="application/ld+json">
@@ -158,7 +158,7 @@ export function updateAllSeoTags() {
       "operatingSystem": "Any",
       "browserRequirements": "Requires HTML5, WebAssembly and modern browser",
       "description": "Ferramenta web para aplicar patches RPT e modificações em imagens ISO de PlayStation 2 diretamente no navegador sem upload para servidores.",
-      "image": "https://bitraiden.org/bitmundo_logo.png",
+      "image": "https://bitraiden.org/media/bitraiden-studios.png",
       "author": {
         "@type": "Person",
         "name": "Raiden",
@@ -200,8 +200,8 @@ export function updateAllSeoTags() {
     <meta property="og:url" content="https://bitraiden.org/hog_extractor.html" />
     <meta property="og:title" content="HOG Extractor Online - Extrair Arquivos .HOG de Dragon Ball Z (PS2) - RomHacking do Raiden" />
     <meta property="og:description" content="Extraia arquivos .HOG e pacotes de texturas e modelos de jogos Dragon Ball Z (PlayStation 2) online direto pelo navegador no RomHacking do Raiden." />
-    <meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
-    <meta property="og:image:secure_url" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta property="og:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
+    <meta property="og:image:secure_url" content="https://bitraiden.org/media/bitraiden-studios.png" />
     <meta property="og:image:alt" content="HOG Extractor Online" />
 
     <!-- Twitter -->
@@ -211,7 +211,7 @@ export function updateAllSeoTags() {
     <meta name="twitter:url" content="https://bitraiden.org/hog_extractor.html" />
     <meta name="twitter:title" content="HOG Extractor Online - Extrair Arquivos .HOG de Dragon Ball Z (PS2) - RomHacking do Raiden" />
     <meta name="twitter:description" content="Extraia arquivos .HOG e pacotes de texturas e modelos de jogos Dragon Ball Z (PlayStation 2) online direto pelo navegador." />
-    <meta name="twitter:image" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta name="twitter:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
 
     <!-- Schema.org WebApplication -->
     <script type="application/ld+json">
@@ -224,7 +224,7 @@ export function updateAllSeoTags() {
       "operatingSystem": "Any",
       "browserRequirements": "Requires HTML5 File API and modern browser",
       "description": "Ferramenta web para descompactar e extrair arquivos de contêineres .HOG dos jogos de Dragon Ball Z de PS2 diretamente no navegador.",
-      "image": "https://bitraiden.org/bitmundo_logo.png",
+      "image": "https://bitraiden.org/media/bitraiden-studios.png",
       "author": {
         "@type": "Person",
         "name": "Raiden",
@@ -265,8 +265,8 @@ export function updateAllSeoTags() {
     <meta property="og:url" content="https://bitraiden.org/tools.html" />
     <meta property="og:title" content="Ferramentas de RomHacking e Modding para PS2, PS1 e PC - RomHacking do Raiden" />
     <meta property="og:description" content="Coleção de utilitários e ferramentas para edição, extração de áudio AFS, texturas CCSF, scripts e patchers de ISO para PlayStation 2 no RomHacking do Raiden." />
-    <meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
-    <meta property="og:image:secure_url" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta property="og:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
+    <meta property="og:image:secure_url" content="https://bitraiden.org/media/bitraiden-studios.png" />
     <meta property="og:image:alt" content="Ferramentas - RomHacking do Raiden" />
 
     <!-- Twitter -->
@@ -276,7 +276,7 @@ export function updateAllSeoTags() {
     <meta name="twitter:url" content="https://bitraiden.org/tools.html" />
     <meta name="twitter:title" content="Ferramentas de RomHacking e Modding para PS2, PS1 e PC - RomHacking do Raiden" />
     <meta name="twitter:description" content="Coleção de utilitários e ferramentas para edição, extração de áudio AFS, texturas CCSF, scripts e patchers de ISO para PlayStation 2 no RomHacking do Raiden." />
-    <meta name="twitter:image" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta name="twitter:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
 
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -325,84 +325,6 @@ export function updateAllSeoTags() {
     return html.replace(/<head>[\s\S]*?(?=<style>)/i, headBlock + '\n    ');
   });
 
-  // 5. Update library.html
-  updateFile('library.html', html => {
-    const headBlock = `<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Biblioteca Técnica de RomHacking e Documentação - RomHacking do Raiden</title>
-    
-    <meta name="description" content="Documentação técnica, estruturas de arquivos, tutoriais de engenharia reversa e guia detalhado de jogos traduzidos no RomHacking do Raiden." />
-    <meta name="keywords" content="romhacking do raiden, engenharia reversa jogos, documentação romhacking, estruturas de arquivos ps2, alundra 2 docs, bitraiden library" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="author" content="Raiden">
-    <link rel="canonical" href="https://bitraiden.org/library.html" />
-    <meta name="theme-color" content="#020814">
-
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="RomHacking do Raiden" />
-    <meta property="og:locale" content="pt_BR" />
-    <meta property="og:url" content="https://bitraiden.org/library.html" />
-    <meta property="og:title" content="Biblioteca Técnica de RomHacking e Documentação - RomHacking do Raiden" />
-    <meta property="og:description" content="Documentação técnica, estruturas de arquivos, tutoriais de engenharia reversa e guia detalhado de jogos traduzidos no RomHacking do Raiden." />
-    <meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
-    <meta property="og:image:secure_url" content="https://bitraiden.org/bitmundo_logo.png" />
-    <meta property="og:image:alt" content="Biblioteca Técnica - RomHacking do Raiden" />
-
-    <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@BitRaiden" />
-    <meta name="twitter:creator" content="@BitRaiden" />
-    <meta name="twitter:url" content="https://bitraiden.org/library.html" />
-    <meta name="twitter:title" content="Biblioteca Técnica de RomHacking e Documentação - RomHacking do Raiden" />
-    <meta name="twitter:description" content="Documentação técnica, estruturas de arquivos, tutoriais de engenharia reversa e guia detalhado de jogos traduzidos no RomHacking do Raiden." />
-    <meta name="twitter:image" content="https://bitraiden.org/bitmundo_logo.png" />
-
-    <!-- Schema.org JSON-LD -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "CollectionPage",
-          "@id": "https://bitraiden.org/library.html#collection",
-          "url": "https://bitraiden.org/library.html",
-          "name": "Biblioteca Técnica de RomHacking - RomHacking do Raiden",
-          "description": "Acervo de artigos e documentação sobre estruturas de arquivos, compressões e traduções de jogos.",
-          "inLanguage": "pt-BR"
-        },
-        {
-          "@type": "BreadcrumbList",
-          "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "RomHacking do Raiden",
-              "item": "https://bitraiden.org/"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "Biblioteca",
-              "item": "https://bitraiden.org/library.html"
-            }
-          ]
-        }
-      ]
-    }
-    </script>
-    
-    <!-- CSS -->
-    <link rel="stylesheet" href="/css/style.css" />
-    <script src="https://www.w3schools.com/lib/w3data.js"></script>
-    <script type="text/javascript" src="/scripts/navbar.js"></script>
-    <script type="module" src="/scripts/navbar_auth.js"></script>
-    <script type="text/javascript" src="/scripts/router.js"></script>`;
-
-    return html.replace(/<head>[\s\S]*?(?=<style>)/i, headBlock + '\n\n    ');
-  });
-
   // 6. Update about.html
   updateFile('about.html', html => {
     const headBlock = `<head>
@@ -424,8 +346,8 @@ export function updateAllSeoTags() {
     <meta property="og:url" content="https://bitraiden.org/about.html" />
     <meta property="og:title" content="Sobre o Raiden - RomHacking, Projetos e Ferramentas" />
     <meta property="og:description" content="Conheça o criador do RomHacking do Raiden: projetos de tradução de jogos, romhacking de PS2/PS1, ferramentas proprietárias e comunidade." />
-    <meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
-    <meta property="og:image:secure_url" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta property="og:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
+    <meta property="og:image:secure_url" content="https://bitraiden.org/media/bitraiden-studios.png" />
     <meta property="og:image:alt" content="RomHacking do Raiden" />
 
     <!-- Twitter -->
@@ -435,7 +357,7 @@ export function updateAllSeoTags() {
     <meta name="twitter:url" content="https://bitraiden.org/about.html" />
     <meta name="twitter:title" content="Sobre o Raiden - RomHacking, Projetos e Ferramentas" />
     <meta name="twitter:description" content="Conheça o criador do RomHacking do Raiden: projetos de tradução de jogos, romhacking de PS2/PS1, ferramentas proprietárias e comunidade." />
-    <meta name="twitter:image" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta name="twitter:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
 
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -496,7 +418,7 @@ export function updateAllSeoTags() {
     <meta property="og:url" content="https://bitraiden.org/privacidade.html" />
     <meta property="og:title" content="Política de Privacidade - RomHacking do Raiden" />
     <meta property="og:description" content="Política de privacidade e proteção de dados do portal RomHacking do Raiden. Informações sobre segurança, navegação e Google AdSense." />
-    <meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
+    <meta property="og:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
 
     <link rel="apple-touch-icon" sizes="180x180" href="/fav/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/fav/favicon-32x32.png" />
@@ -571,8 +493,8 @@ export function updateAllSeoTags() {
 <meta property="og:url" content="https://bitraiden.org/tools/Fully/AFS_STATION.html" />
 <meta property="og:title" content="AFS Audio Station Online - Extrator e Reprodutor de Áudio AFS / ADX - RomHacking do Raiden" />
 <meta property="og:description" content="Abra, ouça e extraia faixas de áudio ADX, AHX e AIX contidas em arquivos AFS de jogos de Dreamcast, PlayStation 2 e PSP no RomHacking do Raiden." />
-<meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
-<meta property="og:image:secure_url" content="https://bitraiden.org/bitmundo_logo.png" />
+<meta property="og:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
+<meta property="og:image:secure_url" content="https://bitraiden.org/media/bitraiden-studios.png" />
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
@@ -581,7 +503,7 @@ export function updateAllSeoTags() {
 <meta name="twitter:url" content="https://bitraiden.org/tools/Fully/AFS_STATION.html" />
 <meta name="twitter:title" content="AFS Audio Station Online - Extrator e Reprodutor de Áudio AFS / ADX - RomHacking do Raiden" />
 <meta name="twitter:description" content="Abra, ouça e extraia faixas de áudio ADX, AHX e AIX contidas em arquivos AFS de jogos de Dreamcast, PlayStation 2 e PSP no RomHacking do Raiden." />
-<meta name="twitter:image" content="https://bitraiden.org/bitmundo_logo.png" />
+<meta name="twitter:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
 
 <!-- Schema.org WebApplication -->
 <script type="application/ld+json">
@@ -594,7 +516,7 @@ export function updateAllSeoTags() {
   "operatingSystem": "Any",
   "browserRequirements": "Requires Web Audio API and modern browser",
   "description": "Reprodutor e extrator web de arquivos de áudio AFS e codecs CRI ADX/AHX de Dreamcast, PS2 e PSP.",
-  "image": "https://bitraiden.org/bitmundo_logo.png",
+  "image": "https://bitraiden.org/media/bitraiden-studios.png",
   "author": {
     "@type": "Person",
     "name": "Raiden",
@@ -626,8 +548,8 @@ export function updateAllSeoTags() {
 <meta property="og:url" content="https://bitraiden.org/tools/Fully/TTxT-standalone.html" />
 <meta property="og:title" content="TTxT Tradutor de Scripts - Editor de Textos para RomHacking Online - RomHacking do Raiden" />
 <meta property="og:description" content="Oficina e editor de tradução de scripts para romhacking com suporte a quebras de linha reais (↵), visualização lado a lado e modelos de diálogos no RomHacking do Raiden." />
-<meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
-<meta property="og:image:secure_url" content="https://bitraiden.org/bitmundo_logo.png" />
+<meta property="og:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
+<meta property="og:image:secure_url" content="https://bitraiden.org/media/bitraiden-studios.png" />
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
@@ -636,7 +558,7 @@ export function updateAllSeoTags() {
 <meta name="twitter:url" content="https://bitraiden.org/tools/Fully/TTxT-standalone.html" />
 <meta name="twitter:title" content="TTxT Tradutor de Scripts - Editor de Textos para RomHacking Online - RomHacking do Raiden" />
 <meta name="twitter:description" content="Oficina e editor de tradução de scripts para romhacking com suporte a quebras de linha reais (↵) e modelos de separação de diálogos." />
-<meta name="twitter:image" content="https://bitraiden.org/bitmundo_logo.png" />
+<meta name="twitter:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
 
 <!-- Schema.org WebApplication -->
 <script type="application/ld+json">
@@ -649,7 +571,7 @@ export function updateAllSeoTags() {
   "operatingSystem": "Any",
   "browserRequirements": "Requires modern browser",
   "description": "Ferramenta web para tradução de scripts e diálogos de jogos com controle visual de quebra de linha e formatos de script.",
-  "image": "https://bitraiden.org/bitmundo_logo.png",
+  "image": "https://bitraiden.org/media/bitraiden-studios.png",
   "author": {
     "@type": "Person",
     "name": "Raiden",
@@ -691,7 +613,6 @@ export function updateAllSeoTags() {
     'raiden_patcher.html',
     'hog_extractor.html',
     'tools.html',
-    'library.html',
     'about.html',
     'privacidade.html',
     'termos.html',

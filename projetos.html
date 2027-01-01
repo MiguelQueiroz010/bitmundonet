@@ -92,6 +92,8 @@
     <script>window.__BM_SEO={"ga4":"","ads":"","adsDownloadLabel":"","banner":true,"consentDefault":"denied"};</script>
     <script defer src="/scripts/seo_runtime.js"></script>
     <!-- SEO:GLOBAL_END -->
+    <link rel="stylesheet" href="/css/library.css">
+    <script type="module" src="/scripts/catalog.js"></script>
 </head>
 
 <body>
@@ -103,9 +105,14 @@
         <!-- Hero / Title -->
         <div class="text-center mt-5 mb-3">
              <h1 class="hero-title">Projetos & Lançamentos</h1>
-             <p class="hero-subtitle">Galeria completa de modificações e traduções.</p>
+             <p class="hero-subtitle">Modificações, traduções e biblioteca de jogos.</p>
         </div>
 
+        <div data-catalog role="group" aria-label="Conteúdo de Projetos">
+            <button class="view-btn active" aria-controls="catalog-projects" aria-pressed="true">Projetos</button>
+            <button class="view-btn" aria-controls="catalog-library" aria-pressed="false">Biblioteca</button>
+        </div>
+        <div id="catalog-projects">
         <!-- View Switcher -->
         <div class="projects-header">
             <div class="platform-count">Total de 10 projetos encontrados</div>
@@ -257,6 +264,58 @@
         
         </div>
         <script type="module" src="/scripts/projects_loader.js"></script>
+    </div>
+        <section id="catalog-library" aria-label="Biblioteca de jogos" hidden>
+        <p role="status"></p>
+        <div class="lib-view-controls">
+            <button class="lib-view-btn active" onclick="switchLibraryView('name', this)">Ordem Alfabética</button>
+            <button class="lib-view-btn" onclick="switchLibraryView('platform', this)">Por Console</button>
+            <button class="lib-view-btn" onclick="switchLibraryView('genre', this)">Por Gênero</button>
+        </div>
+
+        <div id="library-search-box" style="max-width: 520px; margin: -1.5rem auto 2rem auto;">
+            <input type="search" id="library-search" aria-label="Buscar na biblioteca" oninput="filterLibrary(this.value)" placeholder="Buscar jogo, plataforma ou gênero..." style="width: 100%; padding: 0.85rem 1.2rem; border-radius: 99px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: #fff; font-size: 0.95rem; outline: none;">
+        </div>
+
+        <div id="library-container" class="library-grid">
+<!-- SSG:LIBRARY_START -->
+            <h2 class="category-header">A</h2>
+            <a data-guide-id="1" data-no-pjax href="/projetos/alundra2.html#guia" class="game-card">
+                <img src="/projects/psx/alundra2/media/icon.png" class="game-cover" alt="Alundra 2: A Jewel of Venture" loading="lazy" decoding="async">
+                <div class="game-body">
+                    <div class="game-meta">
+                        <span class="platform-tag">PlayStation 1</span>
+                        <span>1999</span>
+                    </div>
+                    <h2 class="game-title">Alundra 2: A Jewel of Venture</h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Action-Adventure / RPG</p>
+                </div>
+            </a>
+            <h2 class="category-header">S</h2>
+            <a data-guide-id="2" data-no-pjax href="/projetos/sbbfbb.html#guia" class="game-card">
+                <img src="/projects/ps2/sbbfbb/media/Icon.png" class="game-cover" alt="SpongeBob SquarePants: Battle for Bikini Botton" loading="lazy" decoding="async">
+                <div class="game-body">
+                    <div class="game-meta">
+                        <span class="platform-tag">PlayStation 2</span>
+                        <span>2003</span>
+                    </div>
+                    <h2 class="game-title">SpongeBob SquarePants: Battle for Bikini Botton</h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Plataforma 3D</p>
+                </div>
+            </a>
+<!-- SSG:LIBRARY_END -->
+        </div>
+
+        <!-- Modal for details -->
+        <div id="game-modal" class="library-modal">
+            <div class="modal-content glass-panel">
+                <span class="close-modal" onclick="closeModal()">&times;</span>
+                <div id="modal-body">
+                    <!-- Content injected here -->
+                </div>
+            </div>
+        </div>
+        </section>
     </main>
 
     <!-- Footer -->

@@ -97,7 +97,7 @@ self.addEventListener('fetch', (event) => {
   // Na prévia local, carregue a página e seus módulos diretamente do servidor.
   if (url.origin === self.location.origin &&
       ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) &&
-      (url.pathname === '/raiden_patcher.html' || url.pathname.startsWith('/scripts/'))) return;
+      (['/', '/index.html', '/css/style.css', '/raiden_patcher.html', '/navbar.html'].includes(url.pathname) || url.pathname.startsWith('/scripts/'))) return;
 
   // Ignorar requests que não sejam http/https (ex: chrome-extension://)
   if (!url.protocol.startsWith('http')) return;

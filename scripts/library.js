@@ -3,6 +3,7 @@ import { collection, getDocs } from "https://www.gstatic.com/firebasejs/9.17.1/f
 import { parseArticleTags } from "./utils.js";
 
 var gamesData = [];
+let publishedGuides = new Map();
 var currentLibraryView = 'name';
 var currentSearchTerm = '';
 
@@ -20,10 +21,15 @@ function isDirectAudioUrl(url) {
 
 // parseArticleTags removed - now imported from utils.js
 
-async function loadLibrary() {
+export async function loadLibrary() {
+    currentSearchTerm = document.getElementById("library-search")?.value || "";
+    currentLibraryView = "name";
     const container = document.getElementById("library-container");
     if (!container) return;
 
+    // Only link to guides included in the current static deployment.
+    publishedGuides = new Map([...container.querySelectorAll('a[data-guide-id]')].map(card =>
+        [card.dataset.guideId, card.getAttribute('href')]));
     const hasPrerendered = container.querySelector('.game-card') !== null;
 
     if (gamesData.length > 0) {
@@ -35,12 +41,16 @@ async function loadLibrary() {
     try {
         const db = await dbPromise;
         const querySnapshot = await getDocs(collection(db, "library"));
+        if (!container.isConnected) return;
         gamesData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .filter(game => game.active !== false && game.active !== "false");
         renderLibrary();
     } catch (err) {
         console.error("Erro ao carregar biblioteca do Firestore:", err);
-        if (container && gamesData.length === 0 && !hasPrerendered) {
+        if (!container.isConnected) return;
+        if (hasPrerendered && !gamesData.length) {
+            document.querySelector("#catalog-library [role=status]").textContent = "Fichas indisponíveis no momento. Exibindo o catálogo salvo.";
+        } else if (!gamesData.length) {
             container.innerHTML = "<p style='text-align:center;'>Erro ao carregar a biblioteca.</p>";
         }
     }
@@ -61,7 +71,10 @@ function renderLibrary() {
         : [...gamesData];
 
     if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center" style="grid-column: 1/-1; padding: 2rem; color: rgba(255,255,255,0.5);">Nenhum jogo encontrado para "${currentSearchTerm}".</div>`;
+        const empty = document.createElement('p');
+        empty.className = 'text-center';
+        empty.textContent = currentSearchTerm ? 'Nenhum jogo encontrado para “' + currentSearchTerm + '”.' : 'Nenhum jogo disponível.';
+        container.append(empty);
         return;
     }
 
@@ -97,19 +110,34 @@ function renderLibrary() {
         container.appendChild(header);
 
         groups[key].forEach(game => {
-            const card = document.createElement("div");
+            const linked = publishedGuides.get(game.id);
+            const card = document.createElement(linked ? 'a' : 'div');
             card.className = "game-card animate-fade-in";
-            card.onclick = () => {
-                if (game.altPageUrl && game.altPageUrl.trim() !== '') {
-                    if (window.AJAXRouter && game.altPageUrl.startsWith('/')) {
-                        window.AJAXRouter.navigate(game.altPageUrl);
-                    } else {
-                        window.location.href = game.altPageUrl;
+            if (linked) {
+                card.href = linked;
+                card.dataset.guideId = game.id;
+                card.setAttribute('data-no-pjax', '');
+            } else {
+                card.tabIndex = 0;
+                card.setAttribute("role", "button");
+                card.onkeydown = event => {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        card.click();
                     }
-                } else {
-                    openModal(game.id);
-                }
-            };
+                };
+                card.onclick = () => {
+                    if (game.altPageUrl && game.altPageUrl.trim() !== '') {
+                        if (window.AJAXRouter && game.altPageUrl.startsWith('/')) {
+                            window.AJAXRouter.navigate(game.altPageUrl);
+                        } else {
+                            window.location.href = game.altPageUrl;
+                        }
+                    } else {
+                        openModal(game.id);
+                    }
+                };
+            }
 
             card.innerHTML = `
                 <img src="${game.cover || '/media/placeholder.png'}" class="game-cover" alt="${game.title}">
@@ -313,6 +341,7 @@ window.switchLibraryView = (mode, btn) => {
 
 window.closeModal = () => {
     document.getElementById("game-modal").style.display = "none";
+    document.getElementById("modal-body").replaceChildren();
     document.body.style.overflow = "auto";
 };
 
@@ -327,16 +356,9 @@ window.switchTab = (evt, tabId) => {
     evt.currentTarget.classList.add("active");
 };
 
-window.onclick = function (event) {
-    const modal = document.getElementById("game-modal");
-    if (event.target == modal) window.closeModal();
-};
-
-window.initLibraryPage = loadLibrary;
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', loadLibrary);
-} else {
-    loadLibrary();
-}
-
+window.addEventListener("click", event => {
+    if (event.target === document.getElementById("game-modal")) window.closeModal();
+});
+window.addEventListener("keydown", event => {
+    if (event.key === "Escape" && document.getElementById("game-modal")?.style.display === "block") window.closeModal();
+});

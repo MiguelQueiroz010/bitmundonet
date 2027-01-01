@@ -1,3 +1,5 @@
+import { attachGuide, guideProject } from './game_guide.js';
+import { highlights, readerMarkup, progressPanel } from './home_content.js';
 /**
  * Bit.Raiden - Static Site Generator & SEO Automation (SSG)
  * 
@@ -12,7 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { parseArticleTags, renderTopics, articlePath } from './utils.js';
+import { parseArticleTags } from './utils.js';
 import { updateAllSeoTags } from './update_seo_tags.js';
 import { loadSeoConfig, injectGlobalHeadEverywhere, gitLastMod, toIsoDate } from './seo_lib.js';
 import { buildPosts, buildFeed, buildToolPages, build404 } from './build_pages.js';
@@ -142,7 +144,7 @@ function truncateClean(text, maxLen = 158) {
 // ==========================================
 
 function toAbsoluteUrl(url) {
-    if (!url) return `${BASE_URL}/bitmundo_logo.png`;
+    if (!url) return `${BASE_URL}/media/bitraiden-studios.png`;
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
     return `${BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 }
@@ -152,9 +154,9 @@ function buildProjectHtml(project, allProjects, templateHtml) {
     const title = project.title || 'Projeto';
     const subtitle = project.subtitle || '';
     const platform = project.platform || 'PlayStation 2';
-    const rawCover = project.cover || project.thumbnail || '/bitmundo_logo.png';
+    const rawCover = project.cover || project.thumbnail || '/media/bitraiden-studios.png';
     const cover = toAbsoluteUrl(rawCover);
-    const rawThumb = project.thumbnail || project.cover || '/bitmundo_logo.png';
+    const rawThumb = project.thumbnail || project.cover || '/media/bitraiden-studios.png';
     const thumbnail = toAbsoluteUrl(rawThumb);
     const globalProgress = (project.progress && project.progress.global) || '0%';
     const percentInt = parseInt(globalProgress, 10) || 0;
@@ -474,7 +476,7 @@ function buildProjectHtml(project, allProjects, templateHtml) {
                     "url": BASE_URL,
                     "logo": {
                         "@type": "ImageObject",
-                        "url": `${BASE_URL}/bitmundo_logo.png`
+                        "url": `${BASE_URL}/media/bitraiden-studios.png`
                     }
                 }
             },
@@ -656,7 +658,7 @@ function updateProjetosCatalog(projects) {
 
     // Fix canonical and OG URLs
     html = html.replace(/https:\/\/bitmundo\.net\/projetos\.html/g, `${BASE_URL}/projetos.html`);
-    html = html.replace(/https:\/\/i\.postimg\.cc\/fyRzwH4X\/bitmundo-logo\.png/g, `${BASE_URL}/bitmundo_logo.png`);
+    html = html.replace(/https:\/\/i\.postimg\.cc\/fyRzwH4X\/bitmundo-logo\.png/g, `${BASE_URL}/media/bitraiden-studios.png`);
 
     // Group by platform
     const platforms = {};
@@ -710,87 +712,24 @@ function updateProjetosCatalog(projects) {
 // 5. UPDATE HOMEPAGE (index.html), TOOLS & LIBRARY SSG
 // ==========================================
 
-function parseArticleDateMs(a) {
-    if (a.sortDate) {
-        const t = new Date(a.sortDate).getTime();
-        if (!isNaN(t)) return t;
-    }
-    const d = a.date;
-    if (!d) return 0;
-    const parts = d.includes('/') ? d.split('/') : d.split('-');
-    if (parts.length === 3) {
-        if (parts[0].length === 4) return new Date(d).getTime() || 0;
-        return new Date(`${parts[2]}-${parts[1]}-${parts[0]}`).getTime() || 0;
-    }
-    return new Date(d).getTime() || 0;
-}
-
-function formatArticleDate(date) {
-    if (!date) return '';
-    if (date.includes('-') && date.length >= 10) {
-        const d = new Date(date);
-        if (!isNaN(d.getTime())) return d.toLocaleDateString('pt-BR');
-    }
-    return date;
-}
-
-function updateHomepage(articles = []) {
+function updateHomepage(posts = [], projects = []) {
     const filePath = path.join(ROOT_DIR, 'index.html');
     if (!fs.existsSync(filePath)) return;
     let html = fs.readFileSync(filePath, 'utf-8');
 
     // Fix domain references and assets
     html = html.replace(/https:\/\/bitmundo\.net\//g, `${BASE_URL}/`);
-    html = html.replace(/https:\/\/i\.postimg\.cc\/fyRzwH4X\/bitmundo-logo\.png/g, `${BASE_URL}/bitmundo_logo.png`);
+    html = html.replace(/https:\/\/i\.postimg\.cc\/fyRzwH4X\/bitmundo-logo\.png/g, `${BASE_URL}/media/bitraiden-studios.png`);
 
-    // Pre-render published articles (selected === true) for SEO & AdSense content density
-    const published = articles
-        .filter(a => a.selected === true && a.id !== 'site_config_main')
-        .sort((a, b) => parseArticleDateMs(b) - parseArticleDateMs(a))
-        .slice(0, 10);
+    if (projects.length) html = html.replace(/<!-- HIGHLIGHTS -->[\s\S]*?<!-- END HIGHLIGHTS -->/,
+        () => "<!-- HIGHLIGHTS -->\n" + highlights(projects) + "\n<!-- END HIGHLIGHTS -->");
 
-    if (published.length > 0) {
-        const articlesMarkup = published.map(a => {
-            const title = escapeHtml(a.title || '');
-            const image = a.image ? escapeHtml(a.image) : '';
-            const author = escapeHtml(a.author || 'Bit.Raiden');
-            const date = escapeHtml(formatArticleDate(a.date || ''));
-            const align = escapeHtml(a.align || 'left');
-            const imageStyle = escapeHtml(a.imageStyle || '');
-            const articleId = escapeHtml(a.id || '');
-            const contentHtml = (a.topics && Array.isArray(a.topics))
-                ? renderTopics(a.topics)
-                : parseArticleTags(a.content || '');
+    if (projects.length) html = html.replace(/<!-- PROGRESS -->[\s\S]*?<!-- END PROGRESS -->/,
+        () => "<!-- PROGRESS -->\n" + progressPanel(projects) + "\n<!-- END PROGRESS -->");
 
-            return `
-                        <article class="article glass-panel" style="text-align: ${align};">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    ${image ? `<img class="article-title-img" src="${image}" alt="${title}" loading="lazy" decoding="async" style="${imageStyle}">` : ''}
-                                    <h3 class="article-title"><a href="${articlePath(a)}" style="color: inherit; text-decoration: none;">${title}</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    ${contentHtml}
-                                </div>
-                                <div id="reactions-container-${articleId}"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">${author}</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>${date}</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>`;
-        }).join('\n');
-
-        const contRegex = /<div id="cont">[\s\S]*?<\/div>\s*(?=<\/div>\s*<div id="load-more-container")/i;
-        if (contRegex.test(html)) {
-            html = html.replace(contRegex, `<div id="cont">\n<!-- SSG:ARTICLES_START -->\n${articlesMarkup}\n<!-- SSG:ARTICLES_END -->\n                        </div>\n                    `);
-        }
-        console.log(`[SSG] Updated index.html with ${published.length} pre-rendered articles.`);
-    } else {
-        console.log(`[SSG] Updated index.html with canonical domain and SEO tags.`);
-    }
+    html = html.replace(/<!-- SSG:ARTICLES_START -->[\s\S]*?<!-- SSG:ARTICLES_END -->/,
+        () => '<!-- SSG:ARTICLES_START -->\n' + readerMarkup(posts) + '\n<!-- SSG:ARTICLES_END -->');
+    console.log(`[SSG] Updated index.html with ${posts.length} navigable publications.`);
 
     fs.writeFileSync(filePath, html, 'utf-8');
 }
@@ -854,8 +793,8 @@ function updateToolsPage(tools = [], toolPaths = new Map()) {
     }
 }
 
-function updateLibraryPage(libraryItems = []) {
-    const filePath = path.join(ROOT_DIR, 'library.html');
+function updateLibraryPage(libraryItems = [], projects = []) {
+    const filePath = path.join(ROOT_DIR, 'projetos.html');
     if (!fs.existsSync(filePath) || libraryItems.length === 0) return;
     let html = fs.readFileSync(filePath, 'utf-8');
 
@@ -872,13 +811,16 @@ function updateLibraryPage(libraryItems = []) {
 
     const cardsMarkup = Object.keys(groups).sort().map(key => {
         const cards = groups[key].map(game => {
+            const id = guideProject(game);
+            const linked = projects.some(p => p.id === id) && libraryItems.find(g => guideProject(g) === id) === game;
+            const card = linked ? `a data-guide-id="${escapeHtml(game.id)}" data-no-pjax href="/projetos/${id}.html#guia"` : 'div';
             const title = escapeHtml(game.title || '');
             const cover = escapeHtml(game.cover || '/media/placeholder.png');
             const platform = escapeHtml(game.platform || '');
             const year = escapeHtml(game.release_year || game.year || '');
             const genre = escapeHtml(game.genre || '');
             return `
-            <div class="game-card">
+            <${card} class="game-card">
                 <img src="${cover}" class="game-cover" alt="${title}" loading="lazy" decoding="async">
                 <div class="game-body">
                     <div class="game-meta">
@@ -888,16 +830,16 @@ function updateLibraryPage(libraryItems = []) {
                     <h2 class="game-title">${title}</h2>
                     <p style="color: var(--text-muted); font-size: 0.9rem;">${genre}</p>
                 </div>
-            </div>`;
+            </${linked ? 'a' : 'div'}>`;
         }).join('');
         return `            <h2 class="category-header">${escapeHtml(key)}</h2>${cards}`;
     }).join('\n');
 
     const libRegex = /<div id="library-container" class="library-grid">[\s\S]*?<\/div>\s*(?=<!-- Modal for details -->)/i;
     if (libRegex.test(html)) {
-        html = html.replace(libRegex, `<div id="library-container" class="library-grid">\n<!-- SSG:LIBRARY_START -->\n${cardsMarkup}\n<!-- SSG:LIBRARY_END -->\n        </div>\n\n        `);
+        html = html.replace(libRegex, () => `<div id="library-container" class="library-grid">\n<!-- SSG:LIBRARY_START -->\n${cardsMarkup}\n<!-- SSG:LIBRARY_END -->\n        </div>\n\n        `);
         fs.writeFileSync(filePath, html, 'utf-8');
-        console.log(`[SSG] Updated library.html with ${active.length} pre-rendered games.`);
+        console.log(`[SSG] Updated projetos.html with ${active.length} pre-rendered games.`);
     }
 }
 
@@ -928,7 +870,6 @@ function generateSitemap(projects, extraEntries, cfg) {
         { loc: `${BASE_URL}/tools/Fully/AFS_STATION.html`, file: 'tools/Fully/AFS_STATION.html', priority: '0.8', changefreq: 'weekly' },
         { loc: `${BASE_URL}/tools/Fully/TTxT-standalone.html`, file: 'tools/Fully/TTxT-standalone.html', priority: '0.8', changefreq: 'weekly' },
         { loc: `${BASE_URL}/tools.html`, file: 'tools.html', priority: '0.8', changefreq: 'weekly', lastmod: today },
-        { loc: `${BASE_URL}/library.html`, file: 'library.html', priority: '0.7', changefreq: 'weekly', lastmod: today },
         { loc: `${BASE_URL}/about.html`, file: 'about.html', priority: '0.6', changefreq: 'monthly' },
         { loc: `${BASE_URL}/termos.html`, file: 'termos.html', priority: '0.4', changefreq: 'monthly' },
         { loc: `${BASE_URL}/privacidade.html`, file: 'privacidade.html', priority: '0.4', changefreq: 'monthly' }
@@ -1026,14 +967,14 @@ Sitemap: ${BASE_URL}/sitemap.xml
 // ==========================================
 
 function fixDomainReferences() {
-    const files = ['library.html', 'tools.html', 'about.html'];
+    const files = ['tools.html', 'about.html'];
     files.forEach(f => {
         const fp = path.join(ROOT_DIR, f);
         if (fs.existsSync(fp)) {
             let content = fs.readFileSync(fp, 'utf-8');
             let updated = content
                 .replace(/https:\/\/bitmundo\.net\//g, `${BASE_URL}/`)
-                .replace(/https:\/\/i\.postimg\.cc\/fyRzwH4X\/bitmundo-logo\.png/g, `${BASE_URL}/bitmundo_logo.png`);
+                .replace(/https:\/\/i\.postimg\.cc\/fyRzwH4X\/bitmundo-logo\.png/g, `${BASE_URL}/media/bitraiden-studios.png`);
             if (updated !== content) {
                 fs.writeFileSync(fp, updated, 'utf-8');
                 console.log(`[SSG] Fixed canonical/OG domain in ${f}.`);
@@ -1079,7 +1020,8 @@ async function main() {
 
     // Generate project pages
     for (const p of projects) {
-        const projectHtml = buildProjectHtml(p, projects, templateHtml);
+        const game = library.find(g => guideProject(g) === p.id);
+        const projectHtml = attachGuide(buildProjectHtml(p, projects, templateHtml), game);
 
         // 1. /projetos/[id].html
         const fileHtml = path.join(projetosDir, `${p.id}.html`);
@@ -1109,9 +1051,9 @@ async function main() {
     build404(cfg);
 
     // Update Homepage (index.html), Tools & Library with pre-rendered content
-    updateHomepage(articles);
+    updateHomepage(posts, projects);
     updateToolsPage(tools, toolPaths);
-    updateLibraryPage(library);
+    updateLibraryPage(library, projects);
 
     // Generate Sitemap & Update robots.txt
     generateSitemap(projects, [...postEntries, ...toolEntries, ...enEntries], cfg);

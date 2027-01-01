@@ -1,3 +1,4 @@
+import { guideProject } from './game_guide.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, collection, query, orderBy, onSnapshot, deleteDoc, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-firestore.js";
@@ -2105,6 +2106,11 @@ window.editLibrary = async (id) => {
                             <div class="form-group"><label>Ano Lançamento</label><input type="text" id="lib-year" value="${g.release_year || ''}" oninput="updateLibraryPreview()"></div>
                             <div class="form-group"><label>Capa (URL)</label><input type="text" id="lib-cover" value="${g.cover || ''}" oninput="updateLibraryPreview()"></div>
                             <div class="form-group"><label>Rating</label><input type="text" id="lib-rating" value="${g.rating || ''}" oninput="updateLibraryPreview()"></div>
+                            <div class="form-group">
+                                <label for="lib-project">Projeto vinculado ao guia</label>
+                                <select id="lib-project" disabled><option>Carregando projetos…</option></select>
+                                <small>Após gerar o site, a ficha aparecerá na aba Guia do jogo. O vínculo tem prioridade sobre a URL alternativa.</small>
+                            </div>
                             <div class="form-group"><label>URL Alternativa (Hub Custom)</label><input type="text" id="lib-alt-url" value="${g.altPageUrl || ''}" oninput="updateLibraryPreview()" placeholder="/projects/naruto/un5.html"></div>
                         </div>
 
@@ -2234,6 +2240,21 @@ window.editLibrary = async (id) => {
 
     document.body.appendChild(overlay);
 
+    const picker = overlay.querySelector('#lib-project');
+    getDocs(collection(db, 'projects')).then(snapshot => {
+        const selected = guideProject({ ...g, active: true, id });
+        const items = snapshot.docs.map(item => ({ ...item.data(), id: item.id }));
+        items.sort((a, b) => (a.title || a.id).localeCompare(b.title || b.id, 'pt-BR'));
+        picker.replaceChildren(new Option('Somente na Biblioteca', ''));
+        for (const item of items) {
+            const label = [item.title || item.id, item.platform].filter(Boolean).join(' · ');
+            picker.add(new Option(label, item.id));
+        }
+        picker.value = items.some(item => item.id === selected) ? selected : '';
+        picker.disabled = false;
+    }).catch(() => {
+        picker.replaceChildren(new Option('Não foi possível carregar os projetos', ''));
+    });
     // Initial Render
     setTimeout(updateLibraryPreview, 100);
 };
@@ -3494,7 +3515,9 @@ window.addCheatRow = () => {
 
 window.saveLibraryChanges = async (id) => {
     if (!id) return alert("Erro: ID não encontrado!");
+    const picker = document.getElementById('lib-project');
     const data = {
+        ...(picker && !picker.disabled ? { projectId: picker.value } : {}),
         order: parseInt(document.getElementById('lib-order')?.value) || 0,
         title: document.getElementById('lib-title').value,
         platform: document.getElementById('lib-platform').value,

@@ -198,6 +198,7 @@ export async function initComments(projectId, containerId = 'comments-container'
     const auth = await authPromise;
 
     await ensureAuthListener();
+    if (!commentsContainer.isConnected) return;
 
     // Listener for auth changes specific to this instance
     const authHandler = (e) => {
@@ -209,11 +210,12 @@ export async function initComments(projectId, containerId = 'comments-container'
     window.addEventListener('bitmundo-auth-change', authHandler);
 
     // Listener for toggle expansion
-    window.addEventListener('bitmundo-toggle-comments', (e) => {
+    const toggleHandler = (e) => {
         if (e.detail === containerId) {
             loadComments(db, projectId, commentsContainer);
         }
-    });
+    };
+    window.addEventListener('bitmundo-toggle-comments', toggleHandler);
 
     // Initial load
     updateFormState(currentUser, commentForm);
@@ -223,6 +225,10 @@ export async function initComments(projectId, containerId = 'comments-container'
     // Return unsubscribe/cleanup if needed
     return () => {
         window.removeEventListener('bitmundo-auth-change', authHandler);
+        window.removeEventListener('bitmundo-toggle-comments', toggleHandler);
+        activeUnsubscribes.get(commentsContainer)?.();
+        activeUnsubscribes.delete(commentsContainer);
+        if (commentForm) commentForm.onsubmit = null;
     };
 }
 
@@ -492,6 +498,7 @@ function loadComments(db, projectId, container) {
 
         container.innerHTML = html;
     }, (error) => {
+        container.textContent = "Não foi possível carregar os comentários.";
         console.error("Comments listener error:", error);
     });
 
@@ -669,7 +676,7 @@ function setupForm(db, auth, projectId, commentForm) {
 
             // Auto-hide form after success to save space
             const formBox = commentForm.closest('.comment-form-box');
-            if (formBox) formBox.style.display = 'none';
+            if (formBox && !formBox.closest('home-publications')) formBox.style.display = 'none';
 
         } catch (error) {
             console.error("Error adding comment: ", error);

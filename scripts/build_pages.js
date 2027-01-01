@@ -240,7 +240,7 @@ export function buildPosts(articles, cfg) {
                         '@type': 'Organization',
                         name: cfg.siteName,
                         url: cfg.baseUrl,
-                        logo: { '@type': 'ImageObject', url: `${cfg.baseUrl}/bitmundo_logo.png` }
+                        logo: { '@type': 'ImageObject', url: `${cfg.baseUrl}/media/bitraiden-studios.png` }
                     }
                 },
                 breadcrumbLd(cfg, crumbs)
@@ -439,7 +439,7 @@ export function buildToolPages(tools = [], cfg) {
         const target = t.target || 'RomHacking';
         const description = truncateClean(
             plain || `${t.name}: ferramenta de ${target} para modding e tradução de jogos, disponível no ${cfg.siteName}.`, 158);
-        const icon = toAbsoluteUrl(cfg.baseUrl, t.icon, '/bitmundo_logo.png');
+        const icon = toAbsoluteUrl(cfg.baseUrl, t.icon, '/media/bitraiden-studios.png');
         const credit = t.credit || t.credits || '';
         const crumbs = [
             { name: 'Início', href: '/' },
@@ -474,7 +474,7 @@ export function buildToolPages(tools = [], cfg) {
         const body = `${breadcrumbHtml(crumbs)}
         <article class="glass-panel" style="padding: 1.75rem;">
             <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
-                <img src="${escapeHtml(t.icon || '/bitmundo_logo.png')}" alt="${escapeHtml(t.name)}" width="64" height="64" style="object-fit:contain;" />
+                <img src="${escapeHtml(t.icon || '/media/bitraiden-studios.png')}" alt="${escapeHtml(t.name)}" width="64" height="64" style="object-fit:contain;" />
                 <h1 class="section-title" style="margin:0;">${escapeHtml(t.name)}</h1>
             </div>
             <div class="article-content" style="margin-top: 1.25rem;">${descHtml}</div>

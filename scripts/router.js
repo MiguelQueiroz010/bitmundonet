@@ -73,6 +73,8 @@
       if (ignoreExts.some(ext => pathLower.endsWith(ext))) return false;
 
       // Standalone tools must load as complete full pages, not PJAX swapped into index.html
+      // Project pages have their own scripts, body metadata and deep-linked guide sections.
+      if (pathLower === '/library.html' || pathLower.startsWith('/projetos/')) return false;
       if (pathLower.includes('/tools/fully/') || pathLower.includes('standalone') || pathLower === '/tool_view.html') {
         return false;
       }
@@ -215,6 +217,8 @@
 
     try {
       if (pathname === '/' || pathname === '/index.html') {
+        await import('/scripts/home_publications.js');
+        (await import('/scripts/home_gallery.js')).mountHighlights();
         if (typeof window.initIndexPage !== 'function') {
           await import('/scripts/index.js');
         }
@@ -222,18 +226,12 @@
           window.initIndexPage();
         }
       } else if (pathname === '/projetos.html' || pathname === '/project_view.html') {
+        if (pathname === '/projetos.html') (await import('/scripts/catalog.js')).initCatalog();
         if (typeof window.initProjectsPage !== 'function') {
           await import('/scripts/projects_loader.js');
         }
         if (typeof window.initProjectsPage === 'function') {
           window.initProjectsPage();
-        }
-      } else if (pathname === '/library.html') {
-        if (typeof window.initLibraryPage !== 'function') {
-          await import('/scripts/library.js');
-        }
-        if (typeof window.initLibraryPage === 'function') {
-          window.initLibraryPage();
         }
       } else if (pathname === '/tools.html') {
         if (typeof window.initToolsPage !== 'function') {

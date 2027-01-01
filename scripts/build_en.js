@@ -41,7 +41,7 @@ function renderHreflangLinks(baseUrl, pair) {
 
 function renderEnShell(cfg, pair, o) {
     const canonical = `${cfg.baseUrl}${pair.en}`;
-    const image = toAbsoluteUrl(cfg.baseUrl, o.image || '/bitmundo_logo.png');
+    const image = toAbsoluteUrl(cfg.baseUrl, o.image || '/media/bitraiden-studios.png');
     const fullTitle = o.title.includes('Bit.Raiden') ? o.title : `${o.title} | Bit.Raiden`;
     const ld = o.jsonLd ? `\n    <script type="application/ld+json">\n${jsonLdString(o.jsonLd)}\n    </script>\n` : '';
     const hreflangs = renderHreflangLinks(cfg.baseUrl, pair);
@@ -193,7 +193,7 @@ function buildToolLanding({ cfg, pair, name, badge, headline, lead, launchHref, 
         inLanguage: 'en',
         isAccessibleForFree: true,
         description,
-        image: `${cfg.baseUrl}/bitmundo_logo.png`,
+        image: `${cfg.baseUrl}/media/bitraiden-studios.png`,
         author: { '@type': 'Person', name: 'Bit.Raiden', url: `${cfg.baseUrl}/en/about.html` }
     };
 
@@ -258,7 +258,7 @@ export function buildEnglishPages({ projects = [], articles = [], tools = [], cf
             const title = escapeHtml(p.title || 'Project');
             const platform = escapeHtml(p.platform || 'PS2');
             const prog = escapeHtml((p.progress && p.progress.global) || p.status || 'Mod');
-            const img = escapeHtml(p.thumbnail || p.cover || '/bitmundo_logo.png');
+            const img = escapeHtml(p.thumbnail || p.cover || '/media/bitraiden-studios.png');
             const desc = escapeHtml(truncateClean(stripHtml(p.subtitle || p.description || `${title} ROM hacking & translation project`), 115));
             return `
                 <a href="/projetos/${escapeHtml(p.id)}.html?lang=en" class="en-card" data-no-pjax="true">
@@ -576,7 +576,7 @@ export function buildEnglishPages({ projects = [], articles = [], tools = [], cf
             const title = escapeHtml(p.title || 'Project');
             const platform = escapeHtml(p.platform || 'PlayStation 2');
             const status = escapeHtml((p.progress && p.progress.global) || p.status || 'Mod');
-            const img = escapeHtml(p.thumbnail || p.cover || '/bitmundo_logo.png');
+            const img = escapeHtml(p.thumbnail || p.cover || '/media/bitraiden-studios.png');
             const desc = escapeHtml(truncateClean(stripHtml(p.subtitle || p.description || ''), 125));
             return `
                 <a href="/projetos/${escapeHtml(p.id)}.html?lang=en" class="en-card" data-no-pjax="true">

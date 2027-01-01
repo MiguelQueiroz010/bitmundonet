@@ -27,6 +27,7 @@ export async function initReactions(targetId, containerId) {
     if (!container || !targetId) return;
 
     await ensureAuthListener();
+    if (!container.isConnected) return;
     const db = await dbPromise;
 
     // Variáveis para armazenar os unsubscribes (limpeza de memória)
@@ -98,11 +99,13 @@ export async function initReactions(targetId, containerId) {
         });
     };
 
-    window.addEventListener('bitmundo-auth-change', (e) => renderReactions(e.detail));
+    const onAuth = e => renderReactions(e.detail);
+    window.addEventListener('bitmundo-auth-change', onAuth);
     renderReactions(currentUser);
 
     // Retorna função de limpeza
     return () => {
+        window.removeEventListener('bitmundo-auth-change', onAuth);
         unsubCounts();
         unsubUser();
     };

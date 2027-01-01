@@ -28,9 +28,9 @@
     <meta property="og:title" content="RomHacking do Raiden | Projetos e Ferramentas" />
     <meta property="og:description"
         content="RomHacking do Raiden: Projetos de tradução de jogos em português (PT-BR) para PlayStation 2, PS1 e clássicos. Baixe patches, conheça ferramentas online como Raiden Patcher e tutoriais de RomHacking." />
-    <meta property="og:image" content="https://bitraiden.org/bitmundo_logo.png" />
-    <meta property="og:image:secure_url" content="https://bitraiden.org/bitmundo_logo.png" />
-    <meta property="og:image:alt" content="Logotipo RomHacking do Raiden - Projetos e Ferramentas" />
+    <meta property="og:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
+    <meta property="og:image:secure_url" content="https://bitraiden.org/media/bitraiden-studios.png" />
+    <meta property="og:image:alt" content="Bit.Raiden Studios" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -40,8 +40,8 @@
     <meta name="twitter:title" content="RomHacking do Raiden | Projetos e Ferramentas" />
     <meta name="twitter:description"
         content="RomHacking do Raiden: Projetos de tradução de jogos em português (PT-BR) para PlayStation 2, PS1 e clássicos. Baixe patches, conheça ferramentas online como Raiden Patcher e tutoriais de RomHacking." />
-    <meta name="twitter:image" content="https://bitraiden.org/bitmundo_logo.png" />
-    <meta name="twitter:image:alt" content="Logotipo RomHacking do Raiden - Projetos e Ferramentas" />
+    <meta name="twitter:image" content="https://bitraiden.org/media/bitraiden-studios.png" />
+    <meta name="twitter:image:alt" content="Bit.Raiden Studios" />
 
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -72,7 +72,7 @@
           "url": "https://bitraiden.org/",
           "logo": {
             "@type": "ImageObject",
-            "url": "https://bitraiden.org/bitmundo_logo.png"
+            "url": "https://bitraiden.org/media/bitraiden-studios.png"
           },
           "sameAs": [
             "https://github.com/MiguelQueiroz010",
@@ -100,6 +100,8 @@
 
     <!-- Scripts -->
     <script src="https://www.w3schools.com/lib/w3data.js"></script>
+    <script type="module" src="/scripts/home_publications.js"></script>
+    <script type="module" src="/scripts/home_gallery.js"></script>
     <script type="module" src="/scripts/index.js"></script>
     <script type="module" src="/scripts/navbar_auth.js"></script>
     <script type="text/javascript" src="/scripts/navbar.js"></script>
@@ -119,7 +121,6 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
     <!-- SEO:GLOBAL_END -->
 </head>
 
-
 <body>
     <!-- Navbar Include -->
     <div w3-include-html="/navbar.html"></div>
@@ -129,11 +130,10 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
     <main class="container">
 
         <!-- Hero Section -->
-        <section class="hero-section animate-fade-in">
+        <section class="hero-section home-intro animate-fade-in">
             <h1 class="hero-title">Seja muito <span class="text-gradient">Bem-vindo!</span></h1>
             <p class="hero-subtitle">
-                Ao arquivo definitivo de RomHacking, modificações e projetos de tradução.
-                <br>Explore o futuro dos jogos clássicos e aproveite para conhecer um pouco mais!
+                Explore os projetos de tradução, as modificações e as novidades do RomHacking.
             </p>
         </section>
 
@@ -147,83 +147,111 @@ gtag('js',new Date());gtag('config','G-3BYVYD0BXY');gtag('config','AW-968082101'
                 <section class="mb-5 glass-panel hero-section-container">
                     <h2 class="section-title">Destaques</h2>
 
-                    <div class="slideshow-container hero-slideshow" id="gallery" data-autohide="a11">
-                        <div style="padding: 2rem; text-align: center; color: rgba(255,255,255,0.5);">
-                            Carregando destaques...
-                        </div>
+                    <div data-highlights role="region" aria-label="Projetos em destaque">
+<!-- HIGHLIGHTS -->
+<a class="feature-link" data-no-pjax href="/projetos/ironman.html" >
+      <img alt="" draggable="false" decoding="async" src="https://i.postimg.cc/Jn6v3R8M/capa-br.jpg" data-preview="https://i.postimg.cc/jdw275Tc/Iron-Man-SLUS-21739-20260927213717.png">
+      <span><b>Iron Man</b><small>50% concluído　→</small><progress class="project-meter" aria-label="Progresso de Iron Man" max="100" value="50">50%</progress></span>
+    </a>
+<a class="feature-link" data-no-pjax href="/projetos/ninja5br.html" hidden>
+      <img alt="" draggable="false" decoding="async" data-src="/projects/ps2/ninja5br/media/poster.png" data-preview="/projects/ps2/ninja5br/media/gallery/language.bmp">
+      <span><b>Naruto Shippuden: Ultimate Ninja 5+</b><small>100% concluído　→</small><progress class="project-meter" aria-label="Progresso de Naruto Shippuden: Ultimate Ninja 5+" max="100" value="100">100%</progress></span>
+    </a>
+<a class="feature-link" data-no-pjax href="/projetos/projetounbr.html" hidden>
+      <img alt="" draggable="false" decoding="async" data-src="https://i.postimg.cc/VspkV934/UNBRproject-icon-removebg-preview.png" data-preview="https://i.postimg.cc/DZNM7zTD/logo.png">
+      <span><b>Série Ultimate Ninja</b><small>80% concluído　→</small><progress class="project-meter" aria-label="Progresso de Série Ultimate Ninja" max="100" value="80">80%</progress></span>
+    </a>
+<a class="feature-link" data-no-pjax href="/projetos/genji.html" hidden>
+      <img alt="" draggable="false" decoding="async" data-src="/projects/ps2/genji/media/poster.jpg" data-preview="/projects/ps2/genji/media/gallery/pic10.gif">
+      <span><b>Genji: Alvorecer dos Samurais</b><small>100% concluído　→</small><progress class="project-meter" aria-label="Progresso de Genji: Alvorecer dos Samurais" max="100" value="100">100%</progress></span>
+    </a>
+<a class="feature-link" data-no-pjax href="/projetos/ninja3br.html" hidden>
+      <img alt="" draggable="false" decoding="async" data-src="/projects/ps2/ninja3br/media/Capa.jpg" data-preview="https://i.postimg.cc/zfQxCnvY/gsdx-20220710142821.png">
+      <span><b>Naruto: Ultimate Ninja 3</b><small>83% concluído　→</small><progress class="project-meter" aria-label="Progresso de Naruto: Ultimate Ninja 3" max="100" value="83">83%</progress></span>
+    </a>
+<!-- END HIGHLIGHTS -->
                     </div>
 
-                    <script type="text/javascript" src="/scripts/gallery.js"></script>
-                    <script type="text/javascript" src="/scripts/spotlight.bundle.js"></script>
-
                 </section>
-
-                <!-- Enquetes Section -->
-                <section id="enquetes-section" class="glass-panel articles-section-container">
-                    <h2 class="section-title" id="enquetes-title">Enquetes</h2>
-                    <div id="enquetes-content">
-                        <iframe class="bm-poll-iframe" style="border-radius: 12px; border: none; width: 100%;"
-                            src="https://widget.livepix.gg/embed/254c0c4a-babf-496a-8216-b6424b2d2e7c" width="100%"
-                            height="350px"></iframe>
-                    </div>
-                </section>
-
-                <br id="enquetes-spacer">
 
                 <!-- Articles Section -->
                 <section class="glass-panel articles-section-container">
                     <h2 class="section-title">Últimas Publicações</h2>
-                    <div id="articles">
-                        <div id="cont">
+                    <home-publications id="articles">
 <!-- SSG:ARTICLES_START -->
+<select aria-label="Escolher publicação">
+    <option value="bomba-dirge-of-cerberus-recebe-traducao">BOMBA! DIRGE OF CERBERUS RECEBE TRADUÇÃO!</option>
+    <option value="ferramentas-novas-no-site">FERRAMENTAS NOVAS NO SITE!</option>
+    <option value="novidades">NOVIDADES!</option>
+    <option value="projeto-ultimate-ninja-br--devnews">PROJETO ULTIMATE NINJA BR | DEVNEWS</option>
+    <option value="universo-gamer">UNIVERSO GAMER</option>
+    <option value="projeto-ultimate-ninja-br--news">PROJETO ULTIMATE NINJA BR | NEWS</option>
+    <option value="manutencao--links-de-modtraducoes">LINKS DE MOD/TRADUÇÕES</option>
+    <option value="unbr">Série Ultimate Ninja Completa: Projeto de Tradução💥💥💥</option>
+    <option value="un3">💥 Ultimate Ninja 3 - Tradução quase lá...</option>
+    <option value="newdesignandtools">✔ Novas ferramentas, nova cara...</option>
+    <option value="Live">🎮 Live de Revisão, Tradução e Correção</option>
+    <option value="Legendas nos Jutsus Supremos">Por detrás das Legendas nos Jutsus Supremos</option>
+  </select>
+  <div class="reader-pager">
+    <button type="button" data-step="-1" disabled>‹ Mais recente</button>
+    <span data-position>1 de 12</span>
+    <button type="button" data-step="1">Mais antiga ›</button>
+  </div>
+  <div data-current><article class="article reader-article" data-article-id="bomba-dirge-of-cerberus-recebe-traducao">
+    <header>
+      <small>11/11/2026 · Raiden</small>
+      <h3 class="article-title" tabindex="-1">BOMBA! DIRGE OF CERBERUS RECEBE TRADUÇÃO!</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
 
-                        <article class="article glass-panel" style="text-align: left;">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    
-                                    <h3 class="article-title"><a href="/posts/bomba-dirge-of-cerberus-recebe-traducao-bombad.html" style="color: inherit; text-decoration: none;">BOMBA! DIRGE OF CERBERUS RECEBE TRADUÇÃO!</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    <section class="article-topic" style="margin-bottom: 2rem;"><div class="video-container" style="margin:1rem 0 2.5rem;"><div class="video-wrapper"><iframe src="https://www.youtube.com/embed/YVOaBv5ZjsI" frameborder="0" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share" allowfullscreen=""></iframe></div></div><p>Uma grande novidade para os fãs de Final Fantasy VII e dos clássicos do PlayStation 2!</p><p><br></p><p><b>Dirge of Cerberus: Final Fantasy VII</b>, o jogo protagonizado por Vincent Valentine, está recebendo um projeto de tradução para português brasileiro!</p><p style="margin-bottom: 0px; line-height: 1.25;"><br></p><p>Lançado originalmente para PlayStation 2, o título expande o universo de Final Fantasy VII, apresentando uma história repleta de mistérios, combates e acontecimentos envolvendo Vincent Valentine e a misteriosa organização Deepground.</p><p>Neste vídeo, apresentamos a introdução do jogo, dando uma prévia do trabalho e do universo que estamos trazendo para o português brasileiro.</p><p><br></p><p><b>O projeto</b> quebra os limites, chaves de criptografia, dificuldades de exploração&nbsp;<span style="font-size:0.96rem">dos assets, e possibilita adição de legendas aos arquivos, com uma ferramenta, estou conseguindo orquestrar tal façanha, graças a Deus.</span></p><p><img src="https://i.postimg.cc/hPJS7JLk/image.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><span style="font-size:0.96rem">🎮 </span><b>Jogo:</b><span style="font-size:0.96rem"> Dirge of Cerberus: Final Fantasy VII</span></p><p>🕹️ <b>Plataforma:</b> PlayStation 2<br>🌎 <b>Projeto:</b> Tradução para Português Brasileiro<br>👨‍💻 <b>Desenvolvimento:</b> Bit.Raiden<br><br></p><p><b>Fique ligado!</b> Mais novidades sobre o projeto serão divulgadas em breve.</p><p>— <b>Bit.Raiden</b> | RomHacker e Dev</p></section>
-                                </div>
-                                <div id="reactions-container-bomba-dirge-of-cerberus-recebe-traducao"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">Raiden</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>11/11/2026</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><div class="video-container" style="margin:1rem 0 2.5rem;"><div class="video-wrapper"><iframe src="https://www.youtube.com/embed/YVOaBv5ZjsI" frameborder="0" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share" allowfullscreen=""></iframe></div></div><p>Uma grande novidade para os fãs de Final Fantasy VII e dos clássicos do PlayStation 2!</p><p><br></p><p><b>Dirge of Cerberus: Final Fantasy VII</b>, o jogo protagonizado por Vincent Valentine, está recebendo um projeto de tradução para português brasileiro!</p><p style="margin-bottom: 0px; line-height: 1.25;"><br></p><p>Lançado originalmente para PlayStation 2, o título expande o universo de Final Fantasy VII, apresentando uma história repleta de mistérios, combates e acontecimentos envolvendo Vincent Valentine e a misteriosa organização Deepground.</p><p>Neste vídeo, apresentamos a introdução do jogo, dando uma prévia do trabalho e do universo que estamos trazendo para o português brasileiro.</p><p><br></p><p><b>O projeto</b> quebra os limites, chaves de criptografia, dificuldades de exploração&nbsp;<span style="font-size:0.96rem">dos assets, e possibilita adição de legendas aos arquivos, com uma ferramenta, estou conseguindo orquestrar tal façanha, graças a Deus.</span></p><p><img src="https://i.postimg.cc/hPJS7JLk/image.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><span style="font-size:0.96rem">🎮 </span><b>Jogo:</b><span style="font-size:0.96rem"> Dirge of Cerberus: Final Fantasy VII</span></p><p>🕹️ <b>Plataforma:</b> PlayStation 2<br>🌎 <b>Projeto:</b> Tradução para Português Brasileiro<br>👨‍💻 <b>Desenvolvimento:</b> Bit.Raiden<br><br></p><p><b>Fique ligado!</b> Mais novidades sobre o projeto serão divulgadas em breve.</p><p>— <b>Bit.Raiden</b> | RomHacker e Dev</p></section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></div>
+  <div class="reader-pager">
+    <button type="button" data-step="-1" disabled>‹ Mais recente</button>
+    <span data-position>1 de 12</span>
+    <button type="button" data-step="1">Mais antiga ›</button>
+  </div>
+  <template><article class="article reader-article" data-article-id="ferramentas-novas-no-site">
+    <header>
+      <small>06/10/2026 · Bit.Raiden</small>
+      <h3 class="article-title" tabindex="-1">FERRAMENTAS NOVAS NO SITE!</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
 
-                        <article class="article glass-panel" style="text-align: left;">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    
-                                    <h3 class="article-title"><a href="/posts/ferramentas-novas-no-site-ferram.html" style="color: inherit; text-decoration: none;">FERRAMENTAS NOVAS NO SITE!</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    <section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">AFS_STUDIO & TTxT Texto Tradutor</h3><p><b><br></b></p><p><b>Estação de Modding AFS Audio Studio</b></p><p><b><br></b>Uma ferramenta completa para edição de áudios <b>ADX/AHX CRIWARE</b> com<br>suporte a edição de áudio, corte, importação, reprodução e sub-nível de pastas.</p><p><img src="https://i.postimg.cc/HnfWp3W0/i2mage.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><img src="https://i.postimg.cc/rsvy8gy1/image.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><b>O que essa ferramenta possibilita?</b></p><p>É uma estação completa que suporta edição do áudio diretamente, dos AFS (com ou sem filelist) e permite reprodução e edição com tracks(trilhas) de cada som, permitindo tudo isso ainda por cima... PELO NAVEGADOR!</p><p>A proposta é transformar a forma como editamos arquivos e áudios dos jogos, e facilitar a vida de quem adapta/dubla os jogos.</p><p><br></p><p><b>TTxT - Estação do Tradutor de Texto</b></p><p>Essa ferramenta é para revolucionar a vida dos tradutores, principalmente permitindo editar entradas de texto de textos exportados simples ou complexos com marcadores de separação por exemplo.</p><p>A ferramenta é bem customizável e possui sistema <b>Multi-Abas</b> suportando vários arquivos ao mesmo tempo sob um <b>Modelo JSON</b> para dividir a estrutura. A ferramenta, <b>conta com suporte a tradutor em tempo real com um simples botão</b> traduzindo cada entrada de texto existente com boa acurácia quase sempre.</p><p><img src="https://i.postimg.cc/kMbXX38W/ttcxt.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><img src="https://i.postimg.cc/7P2YY87g/TTxti1.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><img src="https://i.postimg.cc/PfwrrsZY/TTxtt2.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><img src="https://i.postimg.cc/h4dPPWxx/ttxt.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><b><br></b></p><p><b>
-Como encontrar?</b></p><p>Arraste o mouse na opção <b>"Ferramentas"</b> para exibir as opções e clique em uma para carregar o editor.</p><p><br></p><p><b>Desenvolvido por Bit.Raiden | Miguel Ass. Queiroz</b></p></section>
-                                </div>
-                                <div id="reactions-container-ferramentas-novas-no-site"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">Bit.Raiden</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>06/10/2026</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">AFS_STUDIO & TTxT Texto Tradutor</h3><p><b><br></b></p><p><b>Estação de Modding AFS Audio Studio</b></p><p><b><br></b>Uma ferramenta completa para edição de áudios <b>ADX/AHX CRIWARE</b> com<br>suporte a edição de áudio, corte, importação, reprodução e sub-nível de pastas.</p><p><img src="https://i.postimg.cc/HnfWp3W0/i2mage.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><img src="https://i.postimg.cc/rsvy8gy1/image.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><b>O que essa ferramenta possibilita?</b></p><p>É uma estação completa que suporta edição do áudio diretamente, dos AFS (com ou sem filelist) e permite reprodução e edição com tracks(trilhas) de cada som, permitindo tudo isso ainda por cima... PELO NAVEGADOR!</p><p>A proposta é transformar a forma como editamos arquivos e áudios dos jogos, e facilitar a vida de quem adapta/dubla os jogos.</p><p><br></p><p><b>TTxT - Estação do Tradutor de Texto</b></p><p>Essa ferramenta é para revolucionar a vida dos tradutores, principalmente permitindo editar entradas de texto de textos exportados simples ou complexos com marcadores de separação por exemplo.</p><p>A ferramenta é bem customizável e possui sistema <b>Multi-Abas</b> suportando vários arquivos ao mesmo tempo sob um <b>Modelo JSON</b> para dividir a estrutura. A ferramenta, <b>conta com suporte a tradutor em tempo real com um simples botão</b> traduzindo cada entrada de texto existente com boa acurácia quase sempre.</p><p><img src="https://i.postimg.cc/kMbXX38W/ttcxt.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><img src="https://i.postimg.cc/7P2YY87g/TTxti1.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><img src="https://i.postimg.cc/PfwrrsZY/TTxtt2.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><img src="https://i.postimg.cc/h4dPPWxx/ttxt.png" alt="Imagem" style="max-width:100%; border-radius:8px;"></p><p><b><br></b></p><p><b>
+Como encontrar?</b></p><p>Arraste o mouse na opção <b>"Ferramentas"</b> para exibir as opções e clique em uma para carregar o editor.</p><p><br></p><p><b>Desenvolvido por Bit.Raiden | Miguel Ass. Queiroz</b></p></section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
+  <template><article class="article reader-article" data-article-id="novidades">
+    <header>
+      <small>26/08/2026 · BitMundo</small>
+      <h3 class="article-title" tabindex="-1">NOVIDADES!</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
 
-                        <article class="article glass-panel" style="text-align: left;">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    
-                                    <h3 class="article-title"><a href="/posts/novidades-novida.html" style="color: inherit; text-decoration: none;">NOVIDADES!</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    <section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">PCSX2 melhorado para Debug e Desenvolvimento! | DEV-PCSX2PRO!</h3><h1>DEV PCSX2 PRO — PCSX2 Developer Edition</h1>
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">PCSX2 melhorado para Debug e Desenvolvimento! | DEV-PCSX2PRO!</h3><h1>DEV PCSX2 PRO — PCSX2 Developer Edition</h1>
 
 <p>Uma versão personalizada do PCSX2 1.7.2084 desenvolvida com foco em <strong>debugging, desenvolvimento, engenharia reversa e modding de jogos de PlayStation 2</strong>.</p>
 
@@ -286,26 +314,27 @@ Como encontrar?</b></p><p>Arraste o mouse na opção <b>"Ferramentas"</b> para e
 
 É o <strong>Detector de String Lida</strong>!
 
-<img src="https://i.postimg.cc/Y9xsN3Zv/preview-newrec.png"></img></section>
-                                </div>
-                                <div id="reactions-container-novidades"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">BitMundo</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>26/08/2026</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
+<img src="https://i.postimg.cc/Y9xsN3Zv/preview-newrec.png"></img></section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
+  <template><article class="article reader-article" data-article-id="projeto-ultimate-ninja-br--devnews">
+    <header>
+      <small>29/07/2026 · BitMundo</small>
+      <h3 class="article-title" tabindex="-1">PROJETO ULTIMATE NINJA BR | DEVNEWS</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
 
-                        <article class="article glass-panel" style="text-align: left;">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    
-                                    <h3 class="article-title"><a href="/posts/projeto-ultimate-ninja-br-devnews-projet.html" style="color: inherit; text-decoration: none;">PROJETO ULTIMATE NINJA BR | DEVNEWS</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    <section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">DEVLOG | 29/07/2026</h3>✨ Galera, muitas ideias para o Ultimate Ninja 5++ surgiram, senta que lá vem história!
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">DEVLOG | 29/07/2026</h3>✨ Galera, muitas ideias para o Ultimate Ninja 5++ surgiram, senta que lá vem história!
 
 Com uma *Ferramenta Misteriosa* concedida pelo ZMath3usMSF, consegui ter uma visão
 melhor do código e seguir com organização de nomes de funções que o jogo já tem e também 
@@ -332,45 +361,47 @@ também como RomHacker, que envolve:
  ✅ Adicionar Legendas nas Falas e Frases de Vitória
  ✅ Adicionar Legendas nos Jutsus Supremos
 
-<img src="https://i.imgur.com/KfyjFsz.png" style=width:100%; max-width:1200px; height:auto;" alt="Imagem"></section>
-                                </div>
-                                <div id="reactions-container-projeto-ultimate-ninja-br--devnews"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">BitMundo</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>29/07/2026</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
+<img src="https://i.imgur.com/KfyjFsz.png" style=width:100%; max-width:1200px; height:auto;" alt="Imagem"></section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
+  <template><article class="article reader-article" data-article-id="universo-gamer">
+    <header>
+      <small>28/07/2026 · Bit.Raiden</small>
+      <h3 class="article-title" tabindex="-1">UNIVERSO GAMER</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
 
-                        <article class="article glass-panel" style="text-align: left;">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    
-                                    <h3 class="article-title"><a href="/posts/universo-gamer-univer.html" style="color: inherit; text-decoration: none;">UNIVERSO GAMER</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    <section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">Shigeru Miyamoto rasga o verbo com a nova geração!</h3><p></p><p><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRfIz-mCRbrC7xU7tK_a2b4uo5pfaebzFEGqzrQqw1ViXJO05nxoTCshls&amp;s=10" alt="Imagem" style="text-align: center;"></p><p>🎮 Shigeru Miyamoto, criador de Super Mario, Zelda e Pikmin, compartilhou uma visão poderosa sobre desenvolvimento de jogos: tentar agradar a todos resulta em algo genérico. Para ele, as experiências mais marcantes nascem de ideias pessoais e da busca genuína pelo que torna algo divertido — antes mesmo de pensar em potencial comercial.</p><p></p><p>✨ Essa filosofia explica sucessos como Splatoon (nascido da ideia de disputar território com tinta), Pokémon (inspirado na paixão de Tajiri por colecionar insetos) e Mario (cuja jogabilidade transcende idiomas e culturas). Nenhum deles foi projetado para seguir tendências — todos partiram de um princípio original de jogabilidade.</p><p>💡 Miyamoto também criticou estúdios que sacrificam criatividade por lucros rápidos, defendendo que o retorno financeiro deve ser consequência de se fazer o melhor jogo possível. Uma lição valiosa numa indústria marcada por cancelamentos e demissões após apostas em tendências que não se sustentaram.</p><p><br></p><p>~Fonte: Hardware.com.br</p></section>
-                                </div>
-                                <div id="reactions-container-universo-gamer"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">Bit.Raiden</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>28/07/2026</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">Shigeru Miyamoto rasga o verbo com a nova geração!</h3><p></p><p><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRfIz-mCRbrC7xU7tK_a2b4uo5pfaebzFEGqzrQqw1ViXJO05nxoTCshls&amp;s=10" alt="Imagem" style="text-align: center;"></p><p>🎮 Shigeru Miyamoto, criador de Super Mario, Zelda e Pikmin, compartilhou uma visão poderosa sobre desenvolvimento de jogos: tentar agradar a todos resulta em algo genérico. Para ele, as experiências mais marcantes nascem de ideias pessoais e da busca genuína pelo que torna algo divertido — antes mesmo de pensar em potencial comercial.</p><p></p><p>✨ Essa filosofia explica sucessos como Splatoon (nascido da ideia de disputar território com tinta), Pokémon (inspirado na paixão de Tajiri por colecionar insetos) e Mario (cuja jogabilidade transcende idiomas e culturas). Nenhum deles foi projetado para seguir tendências — todos partiram de um princípio original de jogabilidade.</p><p>💡 Miyamoto também criticou estúdios que sacrificam criatividade por lucros rápidos, defendendo que o retorno financeiro deve ser consequência de se fazer o melhor jogo possível. Uma lição valiosa numa indústria marcada por cancelamentos e demissões após apostas em tendências que não se sustentaram.</p><p><br></p><p>~Fonte: Hardware.com.br</p></section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
+  <template><article class="article reader-article" data-article-id="projeto-ultimate-ninja-br--news">
+    <header>
+      <small>11/02/2026 · Bit.Raiden</small>
+      <h3 class="article-title" tabindex="-1">PROJETO ULTIMATE NINJA BR | NEWS</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
 
-                        <article class="article glass-panel" style="text-align: left;">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    
-                                    <h3 class="article-title"><a href="/posts/projeto-ultimate-ninja-br-news-projet.html" style="color: inherit; text-decoration: none;">PROJETO ULTIMATE NINJA BR | NEWS</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    <section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">Ultimate Ninja 1 Recebe legendas totais em vozes de cenas!</h3>Atualizações sobre o Projeto Ultimate Ninja BR
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">Ultimate Ninja 1 Recebe legendas totais em vozes de cenas!</h3>Atualizações sobre o Projeto Ultimate Ninja BR
 --------------------------------------------
 
 O sistema tão dificilmente implementado de legendas em vozes,
@@ -388,50 +419,52 @@ https://streamable.com/4zavj7</section><section class="article-topic" style="mar
 expectativa para o lançamento do projeto inteiro!
 Senta na cadeira, pega seus fones e sua pipoca:
 
-https://youtu.be/MivTaggw6fQ</section>
-                                </div>
-                                <div id="reactions-container-projeto-ultimate-ninja-br--news"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">Bit.Raiden</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>02/11/2026</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
+https://youtu.be/MivTaggw6fQ</section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
+  <template><article class="article reader-article" data-article-id="manutencao--links-de-modtraducoes">
+    <header>
+      <small>08/02/2026 · Bit.Raiden</small>
+      <h3 class="article-title" tabindex="-1">LINKS DE MOD/TRADUÇÕES</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
 
-                        <article class="article glass-panel" style="text-align: left;">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    
-                                    <h3 class="article-title"><a href="/posts/links-de-mod-traducoes-manute.html" style="color: inherit; text-decoration: none;">LINKS DE MOD/TRADUÇÕES</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    <section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">VOLTAMOS!</h3><p style="margin-bottom: 1.5rem;">Todos os links agora restaurados e funcionando!</p><p style="margin-bottom: 1.5rem;">O Site passou por muitas mudanças e temos muitas novidades:</p><p style="margin-bottom: 1.5rem;">*Novo Visual<br>*Novo Domínio .org<br>*Novo Sistema de Postagens<br>*Sistema de Comentários e Emojis<br>*Sistema de Reações a Postagens e Projetos</p><p style="margin-bottom: 1.5rem;">Alguns recursos só podem ser usados com autenticação de conta do Google,<br>que é assegurado com segurança pelo próprio Banco de Dados da mesma<br>empresa, Google Firebase!</p><p style="margin-bottom: 1.5rem;">Tio Raiden espera que tenham gostado.</p><p style="margin-bottom: 1.5rem;"><br></p><div style="text-align:center; margin: 1.5rem 0;"><img class="resp" src="https://media1.tenor.com/m/nbywczUqzIsAAAAd/raiden-dramatic-entrance.gif" alt="Imagem do artigo" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: var(--radius-md);"></div><p style="margin-bottom: 1.5rem;"><br></p></section><section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">EM MANUTENÇÃO</h3>ATENÇÃO PESSOAL!
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">VOLTAMOS!</h3><p style="margin-bottom: 1.5rem;">Todos os links agora restaurados e funcionando!</p><p style="margin-bottom: 1.5rem;">O Site passou por muitas mudanças e temos muitas novidades:</p><p style="margin-bottom: 1.5rem;">*Novo Visual<br>*Novo Domínio .org<br>*Novo Sistema de Postagens<br>*Sistema de Comentários e Emojis<br>*Sistema de Reações a Postagens e Projetos</p><p style="margin-bottom: 1.5rem;">Alguns recursos só podem ser usados com autenticação de conta do Google,<br>que é assegurado com segurança pelo próprio Banco de Dados da mesma<br>empresa, Google Firebase!</p><p style="margin-bottom: 1.5rem;">Tio Raiden espera que tenham gostado.</p><p style="margin-bottom: 1.5rem;"><br></p><div style="text-align:center; margin: 1.5rem 0;"><img class="resp" src="https://media1.tenor.com/m/nbywczUqzIsAAAAd/raiden-dramatic-entrance.gif" alt="Imagem do artigo" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: var(--radius-md);"></div><p style="margin-bottom: 1.5rem;"><br></p></section><section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">EM MANUTENÇÃO</h3>ATENÇÃO PESSOAL!
 
 Fizemos muitas mudanças no servidor, e agora estou re-transformando
 os links, todos os patches serão restabelecidos com tutorial para aplicação.
 
-Não deve demorar muito, aguardem por favor!</section>
-                                </div>
-                                <div id="reactions-container-manutencao--links-de-modtraducoes"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">Bit.Raiden</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>02/08/2026</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
+Não deve demorar muito, aguardem por favor!</section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
+  <template><article class="article reader-article" data-article-id="unbr">
+    <header>
+      <small>07/05/2025 · Bit.Raiden</small>
+      <h3 class="article-title" tabindex="-1">Série Ultimate Ninja Completa: Projeto de Tradução💥💥💥</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
 
-                        <article class="article glass-panel" style="text-align: left;">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    
-                                    <h3 class="article-title"><a href="/posts/serie-ultimate-ninja-completa-projeto-de-traducao-unbr.html" style="color: inherit; text-decoration: none;">Série Ultimate Ninja Completa: Projeto de Tradução💥💥💥</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    <section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">Série Naruto: Ultimate Ninja - Versão Brasileira📝</h3><p style="margin-bottom: 1.5rem;"><br></p><div style="width: 80%; margin-left:7%; margin: 1.5rem 0;"><img class="resp" src="/media/articles/4.png" alt="Imagem do artigo" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: var(--radius-md);"></div><p style="margin-bottom: 1.5rem;"><br></p><p style="margin-bottom: 1.5rem;">✨ Estamos preparando um lançamento completo! ✨</p><p style="margin-bottom: 1.5rem;">Ultimate Ninja 1 - Tradutor: Bit.Raiden<br>  Ultimate Ninja 2 - Tradutor: NarutoClassics<br>  Ultimate Ninja 3 - Tradutor: Andyson<br>  Ultimate Ninja 4 - Tradutor: Bit.Raiden</p><p style="margin-bottom: 1.5rem;">Todos vão ter legendas nos Ultimates (Jutsus Supremos)!</p><p style="margin-bottom: 1.5rem;">🐱‍🏍 Entre no nosso servidor do Discord e acompanhe:</p><div id="discord-card-rmzbfh9fp" class="discord-invite-card glass-panel" style="margin: 1.5rem 0; padding: 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; border: 1px solid rgba(88, 101, 242, 0.4); background: rgba(88, 101, 242, 0.1); border-radius: var(--radius-md); flex-wrap: wrap; position: relative; overflow: hidden; transition: all 0.3s ease;">
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><h3 class="topic-title" style="color: var(--highlight); margin-top: 2.5rem; margin-bottom: 1.2rem; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-left: 4px solid var(--highlight); padding-left: 15px;">Série Naruto: Ultimate Ninja - Versão Brasileira📝</h3><p style="margin-bottom: 1.5rem;"><br></p><div style="width: 80%; margin-left:7%; margin: 1.5rem 0;"><img class="resp" src="/media/articles/4.png" alt="Imagem do artigo" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: var(--radius-md);"></div><p style="margin-bottom: 1.5rem;"><br></p><p style="margin-bottom: 1.5rem;">✨ Estamos preparando um lançamento completo! ✨</p><p style="margin-bottom: 1.5rem;">Ultimate Ninja 1 - Tradutor: Bit.Raiden<br>  Ultimate Ninja 2 - Tradutor: NarutoClassics<br>  Ultimate Ninja 3 - Tradutor: Andyson<br>  Ultimate Ninja 4 - Tradutor: Bit.Raiden</p><p style="margin-bottom: 1.5rem;">Todos vão ter legendas nos Ultimates (Jutsus Supremos)!</p><p style="margin-bottom: 1.5rem;">🐱‍🏍 Entre no nosso servidor do Discord e acompanhe:</p><div id="discord-card-q8nsqfvzl" class="discord-invite-card glass-panel" style="margin: 1.5rem 0; padding: 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; border: 1px solid rgba(88, 101, 242, 0.4); background: rgba(88, 101, 242, 0.1); border-radius: var(--radius-md); flex-wrap: wrap; position: relative; overflow: hidden; transition: all 0.3s ease;">
                 <div class="discord-banner-bg" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background-size: cover; background-position: center; opacity: 0.2;"></div>
                 <div style="display: flex; align-items: center; gap: 1rem; min-width: 200px; position: relative; z-index: 1;">
                     <div class="discord-icon-wrapper" style="background: #1139ebff; padding: 8px; border-radius: 10px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
@@ -443,77 +476,184 @@ Não deve demorar muito, aguardem por favor!</section>
                     </div>
                 </div>
                 <a href="https://discord.gg/5TgrcyFJEb" target="_blank" style="background: #248046; color: #fff !important; padding: 0.6rem 1.2rem; border-radius: 4px; font-weight: 700; text-decoration: none !important; font-size: 0.8rem; transition: background 0.2s ease; position: relative; z-index: 1; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: none !important;">ENTRAR NO SERVIDOR</a>
-            </div></section>
-                                </div>
-                                <div id="reactions-container-unbr"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">Bit.Raiden</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>05/07/2025</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
+            </div></section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
+  <template><article class="article reader-article" data-article-id="un3">
+    <header>
+      <small>27/04/2025 · Bit.Raiden</small>
+      <h3 class="article-title" tabindex="-1">💥 Ultimate Ninja 3 - Tradução quase lá...</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
 
-                        <article class="article glass-panel" style="text-align: left;">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    
-                                    <h3 class="article-title"><a href="/posts/ultimate-ninja-3-traducao-quase-la-un3.html" style="color: inherit; text-decoration: none;">💥 Ultimate Ninja 3 - Tradução quase lá...</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    <section class="article-topic" style="margin-bottom: 2rem;"><p style="margin-bottom: 1.5rem;"><span style="font-size: 23px;">Naruto Ultimate Ninja 3+ BR (PS2) 📝</span></p><p style="margin-bottom: 1.5rem;">✨ Estamos preparando um lançamento muito especial! ✨</p><p style="margin-bottom: 1.5rem;">Um projeto muito esperado e cuidadosamente trabalhado na tradução pelo nosso querido <span style="color: red;">Andyson<span style="color: white;">, com algumas modificações minhas e o suporte de novas ferramentas para tornar tudo ainda melhor.<br>Agora também trazendo Legendas nos Ultimates 🎮📝</p><p style="margin-bottom: 1.5rem;">Falta beeem pouquinho para vocês colocarem as mãos nisso... Aguardem! 🚀🔥</p><div class="video-container" style="margin-top: 1rem; margin-bottom: 2.5rem; user-select: none;">
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><p style="margin-bottom: 1.5rem;"><span style="font-size: 23px;">Naruto Ultimate Ninja 3+ BR (PS2) 📝</span></p><p style="margin-bottom: 1.5rem;">✨ Estamos preparando um lançamento muito especial! ✨</p><p style="margin-bottom: 1.5rem;">Um projeto muito esperado e cuidadosamente trabalhado na tradução pelo nosso querido <span style="color: red;">Andyson<span style="color: white;">, com algumas modificações minhas e o suporte de novas ferramentas para tornar tudo ainda melhor.<br>Agora também trazendo Legendas nos Ultimates 🎮📝</p><p style="margin-bottom: 1.5rem;">Falta beeem pouquinho para vocês colocarem as mãos nisso... Aguardem! 🚀🔥</p><div class="video-container" style="margin-top: 1rem; margin-bottom: 2.5rem; user-select: none;">
                 <p style="margin-bottom: 0.8rem; font-weight: 700; color: var(--highlight); font-size: 1.1rem; border-left: 3px solid var(--highlight); padding-left: 12px; text-transform: uppercase;">🎥 Confira uma prévia aqui</p>
                 <div class="video-wrapper">
                     <iframe src="https://streamable.com/e/pbv84i" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                 </div>
-            </div></section>
-                                </div>
-                                <div id="reactions-container-un3"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">Bit.Raiden</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>27-04-2025</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
+            </div></section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
+  <template><article class="article reader-article" data-article-id="newdesignandtools">
+    <header>
+      <small>18/03/2025 · Bit.Raiden</small>
+      <h3 class="article-title" tabindex="-1">✔ Novas ferramentas, nova cara...</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
 
-                        <article class="article glass-panel" style="text-align: left;">
-                            <div class="article-wrapper">
-                                <div class="article-header">
-                                    
-                                    <h3 class="article-title"><a href="/posts/novas-ferramentas-nova-cara-newdes.html" style="color: inherit; text-decoration: none;">✔ Novas ferramentas, nova cara...</a></h3>
-                                </div>
-                                <div class="article-content">
-                                    <section class="article-topic" style="margin-bottom: 2rem;"><p style="margin-bottom: 1.5rem;"><span style="font-size: 23px;"></p><div style="width: 42px; padding-right:1%; margin: 1.5rem 0;"><img class="resp" src="/media/tools/sceivag.ico" alt="Imagem do artigo" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: var(--radius-md);"></div><p style="margin-bottom: 1.5rem;">SCEI-VAG PACK TOOL</span></p><p style="margin-bottom: 1.5rem;">Por ver a necessidade da Narutimatte Modding em adicionar áudios de personagens com mais liberdade,<br>zMath3usMSF, fundador me contatou falando da demanda no algoritmo.</p><p style="margin-bottom: 1.5rem;">*Refiz todo o código, refatorei os leitores e criei um algoritmo de recompilação que não existia;<br>*Organizei melhor o design da ferramenta (por mais que ainda seja confuso);<br>*Adicionei containers de propriedade para cada detalhe dos arquivos internos e setores;</p><p style="margin-bottom: 1.5rem;">Isso é possível graças a:<br>🖊 Desenvolvedores: Bit.Raiden e zMath3usMSF<br>🛠 Demanda: Ultimate Ninja 6 [Narutimatte Modding]</p><p style="margin-bottom: 1.5rem;">🔽 Faça o Download no link: https://github.com/MiguelQueiroz010/SCEIVag-Pack/releases/tag/NEW</p><p style="margin-bottom: 1.5rem;"><br></p><div style="width: 70%; margin-left:10%; margin: 1.5rem 0;"><img class="resp" src="/media/articles/scei_vag_toolnewart.jpg" alt="Imagem do artigo" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: var(--radius-md);"></div><p style="margin-bottom: 1.5rem;"><br></p><p style="margin-bottom: 1.5rem;">Confira o que rola no projeto Ultimate Ninja 6 (fiquei sabendo que agora tem novidade quente!): 🚀💬</p><p style="margin-bottom: 1.5rem;">🔴 Canal da Narutimatte Modding: https://www.youtube.com/@NarutimateModdingOfficial</p><p style="margin-bottom: 1.5rem;">*KONAN PARA O JOGO!<br>*E tem mais chegando...</p></section>
-                                </div>
-                                <div id="reactions-container-newdesignandtools"></div>
-                                <div class="article-footer">
-                                    <div class="article-meta">
-                                        <span>Postado por: <strong class="meta-author">Bit.Raiden</strong></span>
-                                        <span class="meta-date">Publicado em: <strong>18-03-2025</strong></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><p style="margin-bottom: 1.5rem;"><span style="font-size: 23px;"></p><div style="width: 42px; padding-right:1%; margin: 1.5rem 0;"><img class="resp" src="/media/tools/sceivag.ico" alt="Imagem do artigo" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: var(--radius-md);"></div><p style="margin-bottom: 1.5rem;">SCEI-VAG PACK TOOL</span></p><p style="margin-bottom: 1.5rem;">Por ver a necessidade da Narutimatte Modding em adicionar áudios de personagens com mais liberdade,<br>zMath3usMSF, fundador me contatou falando da demanda no algoritmo.</p><p style="margin-bottom: 1.5rem;">*Refiz todo o código, refatorei os leitores e criei um algoritmo de recompilação que não existia;<br>*Organizei melhor o design da ferramenta (por mais que ainda seja confuso);<br>*Adicionei containers de propriedade para cada detalhe dos arquivos internos e setores;</p><p style="margin-bottom: 1.5rem;">Isso é possível graças a:<br>🖊 Desenvolvedores: Bit.Raiden e zMath3usMSF<br>🛠 Demanda: Ultimate Ninja 6 [Narutimatte Modding]</p><p style="margin-bottom: 1.5rem;">🔽 Faça o Download no link: https://github.com/MiguelQueiroz010/SCEIVag-Pack/releases/tag/NEW</p><p style="margin-bottom: 1.5rem;"><br></p><div style="width: 70%; margin-left:10%; margin: 1.5rem 0;"><img class="resp" src="/media/articles/scei_vag_toolnewart.jpg" alt="Imagem do artigo" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: var(--radius-md);"></div><p style="margin-bottom: 1.5rem;"><br></p><p style="margin-bottom: 1.5rem;">Confira o que rola no projeto Ultimate Ninja 6 (fiquei sabendo que agora tem novidade quente!): 🚀💬</p><p style="margin-bottom: 1.5rem;">🔴 Canal da Narutimatte Modding: https://www.youtube.com/@NarutimateModdingOfficial</p><p style="margin-bottom: 1.5rem;">*KONAN PARA O JOGO!<br>*E tem mais chegando...</p></section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
+  <template><article class="article reader-article" data-article-id="Live">
+    <header>
+      <small>22/02/2025 · Bit.Raiden</small>
+      <h3 class="article-title" tabindex="-1">🎮 Live de Revisão, Tradução e Correção</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
+
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><p style="margin-bottom: 1.5rem;"><span style="font-size: 23px;">Bob Esponja: Creature from the Krusty Krab (PS2)! 📝</span></p><p style="margin-bottom: 1.5rem;">Fala, galera! Hoje temos uma live especial onde vamos revisar, corrigir e aprimorar a tradução do jogo Bob Esponja: Creature from the Krusty Krab para PlayStation 2! 🧽🍔</p><p style="margin-bottom: 1.5rem;">Esse projeto incrível está sendo trabalhado por:<br>🖊 Tradutor: Bit.Raiden<br>🛠 Romhacker: Bit.Raiden</p><p style="margin-bottom: 1.5rem;">Se você curte games, tradução e quer acompanhar esse processo de perto, vem comigo! Vamos analisar cada detalhe, ajustar termos e garantir que tudo fique 100% fluído e fiel ao original.</p><p style="margin-bottom: 1.5rem;">📅 Quando? Hoje às 16:30<br>📍 Onde? YouTube</p><p style="margin-bottom: 1.5rem;">Traga sua opinião, participe do chat e ajude a deixar essa tradução impecável! 🚀💬</p><div class="video-container" style="margin-top: 1rem; margin-bottom: 2.5rem; user-select: none;">
+                <p style="margin-bottom: 0.8rem; font-weight: 700; color: var(--highlight); font-size: 1.1rem; border-left: 3px solid var(--highlight); padding-left: 12px; text-transform: uppercase;">🔴 Link da live</p>
+                <div class="video-wrapper">
+                    <iframe src="https://www.youtube.com/embed/2cGYLClh1wE" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+            </div><p style="margin-bottom: 1.5rem;">#Tradução #Live #BobEsponja #GameLocalization #Correção #PS2 #YouTube</p></section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
+  <template><article class="article reader-article" data-article-id="Legendas nos Jutsus Supremos">
+    <header>
+      <small>10/02/2025 · Bit.Raiden</small>
+      <h3 class="article-title" tabindex="-1">Por detrás das Legendas nos Jutsus Supremos</h3>
+      <button type="button" data-comments-jump>Ir aos comentários ↓</button>
+    </header>
+
+    <div class="article-content"><section class="article-topic" style="margin-bottom: 2rem;"><p style="margin-bottom: 1.5rem;"><span style="font-size: 23px;">As</span> <span style="font-size: 23px;"><span style="color: green;">legendas nos Jutsus Supremos</span></span> foi uma ideia que surgiu ao me lembrar de jogar o jogo <span style="color: red;">Naruto Shippuden Ultimate Ninja Storm 4<span style="color: white;">, que tem as legendas em cada Jutsu, a partir daí virou uma corrida passo a passo para alcançar esse sonho.</p><div style="width: 70%; margin-left:10%; margin: 1.5rem 0;"><img class="resp" src="/media/articles/unjutsu.gif" alt="Imagem do artigo" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: var(--radius-md);"></div><p style="margin-bottom: 1.5rem;"><br></p><p style="margin-bottom: 1.5rem;">1º Passo: Encontrar a função de escrita de texto na tela. {<span style="color: green;">RenderString Function<span style="color: white;">} - Novembro/2022;</p><p style="margin-bottom: 1.5rem;">2º Passo: Encontrar espaço livre na memória para a quantidade de texto que seria armazenada, para o programa de legendas e para o timer; - Janeiro/2023</p><p style="margin-bottom: 1.5rem;">3º Passo: <br>*Escrever o programa: identificar o Jutsu em execução;<br>*Procurar na memória por esse identificador para delimitar o espaço de legendas existente; <br>*Ler o formato de legendas a partir do contador que se inicia na execução do Jutsu; <br>*No tempo de cada legenda rodar a função {<span style="color: green;">RenderString()<span style="color: white;">} com os argumentos de posição X e Y, tempo de disparo, tempo de duração;<br>*Repetir tudo em uma função de loop dentro de cada <span style="color: red;">UltimateJutsuPlay()<span style="color: white;">.<br>Encerrado em Janeiro-Fevereiro/2023</p><p style="margin-bottom: 1.5rem;"><br></p><div style="width: 80%; margin-left:7%; margin: 1.5rem 0;"><img class="resp" src="/media/progresso_legendas.PNG" alt="Imagem do artigo" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: var(--radius-md);"></div><p style="margin-bottom: 1.5rem;"><span style="font-size: 13px;">Usando o programa <span style="color: red;">SubtitleEdit<span style="color: white;"> e o <span style="color: red;">Youtube<span style="color: white;"> com um vídeo de Todos os Ultimate Jutsu do jogo, gerei o maior arquivo de legendas que pude.</span></p><p style="margin-bottom: 1.5rem;"><span style="color: red;">Teste de Legendas 2022<span style="color: white;"> {Não Listado até agora!}</p><div class="video-container" style="margin-top: 1rem; margin-bottom: 2.5rem; user-select: none;">
+                
+                <div class="video-wrapper">
+                    <iframe src="https://www.youtube.com/embed/_XU-g2pm86w" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+            </div><p style="margin-bottom: 1.5rem;"><span style="color: purple;">As 10 Marionetes de Chikamatsu<span style="color: white;"> {Vovó Chiyo}</p><div class="video-container" style="margin-top: 1rem; margin-bottom: 2.5rem; user-select: none;">
+                
+                <div class="video-wrapper">
+                    <iframe src="https://www.youtube.com/embed/9It_bx8ZUO0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+            </div><p style="margin-bottom: 1.5rem;"><span style="color: blue;">Espelhos de Cristal de Gelo<span style="color: white;"> {Haku}</p><div class="video-container" style="margin-top: 1rem; margin-bottom: 2.5rem; user-select: none;">
+                
+                <div class="video-wrapper">
+                    <iframe src="https://www.youtube.com/embed/aHp-G34WTUk" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+            </div><p style="margin-bottom: 1.5rem;"><span style="color: yellow;">Enterro de Areia Gigante<span style="color: white;"> {Gaara_Clássico}</p><div class="video-container" style="margin-top: 1rem; margin-bottom: 2.5rem; user-select: none;">
+                
+                <div class="video-wrapper">
+                    <iframe src="https://www.youtube.com/embed/aqtGlSCzjFA" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+            </div><p style="margin-bottom: 1.5rem;"><span style="color: red;">Performance de 100 Marionetes<span style="color: white;"> {Sasori Marionete}</p><div class="video-container" style="margin-top: 1rem; margin-bottom: 2.5rem; user-select: none;">
+                
+                <div class="video-wrapper">
+                    <iframe src="https://www.youtube.com/embed/WLUm6IQYGR4" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+            </div><p style="margin-bottom: 1.5rem;"><span style="color: red;">Redemoinho de Fogo<span style="color: white;"> {Asuma}</p><div class="video-container" style="margin-top: 1rem; margin-bottom: 2.5rem; user-select: none;">
+                
+                <div class="video-wrapper">
+                    <iframe src="https://www.youtube.com/embed/6-rXm32nOvw" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+            </div><p style="margin-bottom: 1.5rem;"><span style="color: blue;">Rasengan de <span style="color: red;">Fogo<span style="color: white;"> {Jiraiya}</p><div class="video-container" style="margin-top: 1rem; margin-bottom: 2.5rem; user-select: none;">
+                
+                <div class="video-wrapper">
+                    <iframe src="https://www.youtube.com/embed/0DBppbLQ75Q" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+            </div><p style="margin-bottom: 1.5rem;">Acompanhe o lançamento da Versão Revisada com Legendas nos Jutsus Supremos, acesse a página do projeto aqui no site mesmo!</p></section></div>
+    <div id="reader-reactions"></div>
+    <section class="reader-discussion">
+      <h3 tabindex="-1">Comentários</h3>
+      <div id="reader-comments" class="comments-list"><p>Carregando comentários…</p></div>
+      <div class="comment-form-box" hidden>
+        <form id="reader-form" style="display:none">
+          <textarea aria-label="Seu comentário" placeholder="Escreva um comentário…" required></textarea>
+          <button type="submit" class="comment-submit-btn">Enviar comentário</button>
+        </form>
+      </div>
+    </section>
+  </article></template>
 <!-- SSG:ARTICLES_END -->
-                        </div>
-                    </div>
-
-                    <div id="load-more-container" style="text-align: center; margin-top: 2rem; display: none;">
-                        <button id="btn-load-more" class="save-btn"
-                            style="background: rgba(59, 130, 246, 0.1); color: #3b82f6; width: fit-content; padding: 0.8rem 2rem;"
-                            onclick="loadMoreArticles()">Carregar Mais</button>
+                    </home-publications>
+                </section>
+                <br id="enquetes-spacer">
+                <!-- Enquetes Section -->
+                <section id="enquetes-section" class="glass-panel articles-section-container">
+                    <h2 class="section-title" id="enquetes-title">Enquetes</h2>
+                    <div id="enquetes-content">
+                        <iframe loading="lazy" class="bm-poll-iframe" style="border-radius: 12px; border: none; width: 100%;"
+                            src="https://widget.livepix.gg/embed/254c0c4a-babf-496a-8216-b6424b2d2e7c" width="100%"
+                            height="350px"></iframe>
                     </div>
                 </section>
-
-
 
             </div>
 
             <!-- Right Column: Sidebar -->
             <aside class="sidebar-column">
+                <div data-featured-progress>
+<!-- PROGRESS -->
+<section class="glass-panel sidebar-widget featured-progress">
+      <h2>Progresso dos destaques</h2>
+      <a data-no-pjax href="/projetos/ironman.html">
+        <span>Iron Man</span>
+        <strong>50%</strong>
+        <progress class="project-meter" aria-label="Progresso de Iron Man" max="100" value="50">50%</progress>
+      </a>
+      <a data-no-pjax href="/projetos/ninja5br.html">
+        <span>Naruto Shippuden: Ultimate Ninja 5+</span>
+        <strong>100%</strong>
+        <progress class="project-meter" aria-label="Progresso de Naruto Shippuden: Ultimate Ninja 5+" max="100" value="100">100%</progress>
+      </a>
+      <a data-no-pjax href="/projetos/projetounbr.html">
+        <span>Série Ultimate Ninja</span>
+        <strong>80%</strong>
+        <progress class="project-meter" aria-label="Progresso de Série Ultimate Ninja" max="100" value="80">80%</progress>
+      </a>
+    </section>
+<!-- END PROGRESS -->
+                </div>
                 <!-- Bible/Quote Widget -->
                 <div class="glass-panel sidebar-widget">
                     <div id="bible">
@@ -556,7 +696,6 @@ Não deve demorar muito, aguardem por favor!</section>
                     </iframe>
                 </div>
 
-
                 <!-- Clock Widget -->
                 <div class="glass-panel sidebar-widget" id="clock" style="display: none; text-align: center;">
                     <h3 class="brand-font" style="margin-bottom: 1rem;">Horário Atual</h3>
@@ -593,18 +732,6 @@ Não deve demorar muito, aguardem por favor!</section>
         </script>
     </footer>
 
-    <!-- XML Article Loader (Transformed to Firestore) -->
-    <script type="module">
-        import { loadArticlesFromFirestore, loadRecentGallery } from "/scripts/index.js";
-
-        // Ensure this function exists and works
-        try {
-            loadArticlesFromFirestore();
-            loadRecentGallery();
-        } catch (e) {
-            console.warn("Firestore Article Loader failed:", e);
-        }
-    </script>
 </body>
 
 </html>

@@ -281,8 +281,43 @@ async function syncNavbarToolsFromFirestore() {
   }
 }
 
+function initBitCamera() {
+  const scene = document.querySelector('#backWall .bit-scene');
+  const banner = scene?.closest('.banner-container');
+  if (!banner || scene.dataset.ready) return;
+  scene.dataset.ready = 'true';
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let frame = 0;
+  let x, y;
+  function reset() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    scene.style.removeProperty('transform');
+  }
+  function move() {
+    frame = 0;
+    const rect = banner.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dx = 2 * (x - rect.left) / rect.width - 1;
+    const dy = 2 * (y - rect.top) / rect.height - 1;
+    // Rotate around the logo plane so nearer layers travel further.
+    scene.style.transform = `rotateX(${dy * 3.6}deg) rotateY(${-dx * 5}deg)`;
+  }
+  banner.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || reduced.matches) return;
+    x = event.clientX;
+    y = event.clientY;
+    if (!frame) frame = requestAnimationFrame(move);
+  });
+  banner.addEventListener('pointerleave', reset);
+  banner.addEventListener('pointercancel', reset);
+  reduced.addEventListener('change', reset);
+}
+
 window.initNavbarTools = function() {
   const tryRender = () => {
+    initBitCamera();
     const pcContainer = document.getElementById("tools-flow-items");
     const mobileContainer = document.getElementById("mobile-tools-flow-items");
     if (!pcContainer && !mobileContainer) return false;
